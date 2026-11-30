@@ -225,6 +225,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Migration publishing was not idempotent. `vendor:publish` re-stamps a fresh timestamp on every
   run, so a second install left two files declaring the same table and `migrate` died.
 - Release workflow: the CHANGELOG extractor stopped at the next version heading only, so the **last** section in the file ran to EOF and the release body ended in `[0.1.0]: https://...` link-reference lines. It now also stops at the link block.
+- `laranail/authkit` is required at `^0.1.2`. `JsonLoginTwoFactorTest` exercises the two-factor
+  challenge a JSON caller gets from the browser login, and that branch is only reachable once the
+  core authenticates before choosing its response representation, which first ships in authkit
+  `v0.1.2`. At `^0.1.1` the `prefer-lowest` legs resolved `v0.1.1` and both tests failed while
+  `prefer-stable` passed, so the floor stated less than the code needs.
 
 ## [0.1.0] - 2026-10-19
 
