@@ -27,8 +27,8 @@ AuthKit, captcha and the supporting Laranail packages; social-login remains opti
 Use explicit options in CI or provisioning scripts:
 
 ```bash
-php artisan laranail::authkit-preset.install \
-    --password-reset \
+# @credential-literal-exempt: a boolean installer feature flag, not a value
+php artisan laranail::authkit-preset.install --password-reset \
     --email-verification \
     --api \
     --passkeys \

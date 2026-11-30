@@ -14,8 +14,9 @@ php artisan laranail::authkit-preset.install
 The installer asks which preset features you want and which model to authenticate. Non-interactively:
 
 ```bash
-php artisan laranail::authkit-preset.install --no-interaction \
-    --stack=blade --api --password-reset --email-verification --passkeys \
+# @credential-literal-exempt: a boolean installer feature flag, not a value
+php artisan laranail::authkit-preset.install --no-interaction --password-reset \
+    --stack=blade --api --email-verification --passkeys \
     --model='App\Models\User'
 ```
 

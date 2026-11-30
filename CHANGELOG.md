@@ -11,89 +11,43 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Verified email-change browser confirmation, pending status, expiry, resend and cancellation, using AuthKit's backend with guard-aware links and translated feedback.
 - Integration tests for published views/routes and real authentication flows, including recovery codes, disabled features and multiple guards.
-
-### Changed
-
-- Require AuthKit `^0.1.3 || dev-main` for the verified email-change backend; Composer uses main until a compatible stable release is tagged.
-- Keep profile navigation, form actions and email-change redirects on the current guard's mount.
-
-- Run shared facade/config-key guards and two-request state isolation checks alongside real driver-contract and published-config tests.
-- Inject authentication service dependencies; retain documented line-level exceptions for public static compatibility APIs and framework-owned construction.
-
-- Standardized the README, documentation navigation, installation and feature-scope guidance;
-  added localization and troubleshooting references and corrected stale setup instructions.
-- Aligned contribution guidance and GitHub issue/PR templates with the shared repository conventions.
-
-### Fixed
-
-- Publish the full `blade/` and `components/` view tree so application overrides match Laravel's lookup paths; include the companion mount file with published web routes.
-- Preserve text input and the full 21-character recovery-code format across factor-proof forms; remove the registration form's fixed password-length hint so it does not contradict configured validation.
-
-- Additional guard routes now resolve the most specific route-name prefix instead of matching the primary guard first.
-
-- Accept full 21-character recovery codes for two-factor challenges, disabling two-factor
-  authentication, and regenerating recovery codes.
-- Use a text keyboard for the authenticator or recovery-code challenge input.
-
-### Changed
-
-- CI runs sequential tests on PHP 8.5 against MySQL, MariaDB, and PostgreSQL alongside SQLite.
-  Database jobs disable coverage, and the test harness registers migrations consistently across drivers.
-
-### Added
-
 - Browser two-factor challenge started, failed and completed events, with immutable account/guard metadata and no duplicate core account hooks.
-
 - Collect architecture tests in the default PHPUnit suite and require package-tools `^0.1.13` for shared guards.
-
 - Installer `--dry-run` previews selected actions without file changes, and repeatable `--skip`
   leaves selected steps untouched. Unknown step names fail before any writes; `--force` remains supported.
-
 - **`<x-laranail-authkit-preset::social-buttons />`**, the social-buttons wrapper under the package's
   own component prefix. Blade class aliases are a flat registry, so the bare name it shipped under
   could be claimed by any sibling package or the application. The login and registration views use
   the new tag. Guarded against Blade's live registries with package-tools' `AssertsRegisteredNames`.
 - **A Pint gate in CI** (`code-style.yml`, running `composer pint`), so formatting is checked on every
   pull request rather than drifting on `main`.
-
 - **Opt-in TOTP account security pages and routes**, including enrollment, login challenge, disable, and recovery-code flows, with installer support for publishing the migration and enabling the feature.
 - **Consistent inline form errors and input styling** across authentication, passkey, and two-factor forms. Social login buttons appear only when the social package is installed.
-
 - **The social package's buttons on the login and registration pages**, when
   `laranail/authkit-social-login` is installed. The preset no longer ships a buttons component,
   provider icons, or a social-accounts view.
-
 - **`assertNoNullOnlyOptionGuards()` is enforced over `src/`**, so the shape cannot return.
-
 - **Social buttons are configuration, not Blade.** `AuthPreset::socialProviders()` returns
   render-ready descriptors and the component loops over them, so adding or restyling a provider is a
   `social.ui` entry rather than an edit to `social-buttons.blade.php`. Icons moved to individual
   views under `icons/`, which an application can override one at a time.
-
   This also fixes a real gap: the previous resolver validated a slug against the `SocialProvider`
   enum, so a provider contributed through the identity-provider registry was filtered out and could
   never render however correctly it had been registered.
-
   `enabledSocialProviders()` keeps returning slugs and is unchanged for published views.
-
 - **Apple sign-in support.** An Apple button in the social-buttons component, `apple` accepted by
   `--social=`, and — the part that is not cosmetic — the `social.callback` route now accepts **POST**
   as well as GET and is excluded from CSRF.
-
   Apple requests the `name` and `email` scopes, which forces `response_mode=form_post`, so Apple POSTs
   the callback from its own servers with no session and no CSRF token. The previous GET-only route
   answered 405. The exclusion names `PreventRequestForgery` because that is what Laravel's `web` group
   actually registers; `VerifyCsrfToken` and `ValidateCsrfToken` are deprecated subclasses and
   excluding either would silently do nothing.
-
 - A `NamingConventionTest` that asserts the public names against the **live registries** on a booted
   application, rather than the provider source, so the guard survives a refactor.
 - A translation namespace. The package previously shipped none, so every user-facing string was
   hardcoded English with no override point. 67 keys now live under
   `laranail/authkit-preset::messages`, publishable to `lang/vendor/laranail-authkit-preset`.
-
-### Changed
-
 - **Test credentials are generated at run time.** Passwords, secrets and tokens in the tests and the
   workbench factory come from package-tools' `TestCredentials`, so no literal reaches the repository
   for a secret scanner to report. `tests/Architecture/NoLiteralCredentialsTest.php` fails the suite
@@ -101,7 +55,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   that also ships `assertCredentialPurposesAreWordsIn()`: a second test keeps every
   `TestCredentials` purpose a single plain lowercase word, since a secret scanner reads a compound
   purpose as the password.
-
 - **Bare route names resolve through laranail/package-tools' shared `BareRouteNameAliases`**, which
   replaces this package's hand-rolled resolver. Behaviour is unchanged: any bare name maps to the web
   prefix (`laranail-auth.`), then to the API prefix (`laranail-auth-api.`, which also serves the old
@@ -113,7 +66,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The package author email is `opensource@simtabi.com`, the family's community address, instead of
   `hello@simtabi.com`.
 - Five files reformatted to the shared Pint config; no code changed.
-
 - `laranail::authkit-preset.install` now extends laranail/package-tools' `InstallCommand` and takes
   laranail/console's display API and run lifecycle from its `InteractsWithConsoleServices` and
   `InteractsWithConsoleWriter` traits instead of its `Command` base. Name, options, description,
@@ -121,44 +73,35 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   command is bound in the container because the new base takes the `Package` in its constructor,
   and its private `publish()` / `publishMigrations()` helpers are renamed `publishTag()` /
   `publishMigrationOnce()` so they do not collide with the base's public fluent methods.
-
 - **Breaking. The social dependency is now `laranail/authkit-social-login`**, following that
   package's rename. Its repository had been renamed and its manifest had not, so this package
   resolved it through GitHub's rename redirect — correctly, and therefore invisibly.
-
   Every name derived from that package's slug moves with it. This package no longer reads any of
   them — it delegates social login to that package entirely, below — but an application that
   published the config under the old key still has to rename the file and the key inside it.
-
   **An application upgrading both packages must re-publish the social config**, or rename its
   published `config/laranail/authkit-social.php` and the key inside it. Nothing errors if it does
   not: the provider lookups simply stop finding a `client_id` and the buttons disappear.
-
 - **The Twitter button is now X**, matching `laranail/authkit-social`'s slug change from `twitter`
   to `x`. Breaking for any application listing `twitter` in
   `laranail.authkit-preset.social.providers`: the button renders nothing and the route returns 404.
-
 - The PHP floor is `^8.4.1`, up from `^8.4`. `laranail/package-tools` and `laranail/console`
   are `^8.4.1`, so a resolver that took the manifest at its word and pinned the platform to
   8.4.0 could not install them. Dependabot does exactly that, and had been failing on it.
-
 - **Breaking.** The view and translation namespaces are now the composer package name,
   `laranail/authkit-preset`, so `view('laranail/authkit-preset::blade.login')` and
   `__('laranail/authkit-preset::messages.login.title')` name the package that ships the file.
   Published files follow into `resources/views/vendor/laranail/authkit-preset` and
   `lang/vendor/laranail/authkit-preset`, which is where Laravel reads them from.
-
   **Blade component tags keep the hyphen** — `<x-laranail-authkit-preset::layout />` — because
   Blade's tag parser admits no forward slash and would truncate the prefix at `laranail`, rendering
   the tag as literal text with no error. The provider registers that prefix as an alias over the
   same resolved paths, published override directory included, so both spellings find the same file.
-
 - **Breaking.** Renamed from `laranail/auth-preset` to
   `laranail/authkit-preset`, and the namespace moved to `Simtabi\Laranail\AuthKit\Preset\`. The family now shares one root
   namespace with each sibling as a segment under it.
 - **Breaking.** Every public name is vendor-scoped. Laravel keeps these in flat global maps, where
   a second package claiming the same key silently replaces the first:
-
 | Surface | Before | After |
 |---|---|---|
 | Config key | `auth-preset` | `laranail.authkit-preset` |
@@ -168,7 +111,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 | View namespace | `auth-preset` | `laranail-authkit-preset` |
 | Blade components | `<x-auth-preset::…>` | `<x-laranail-authkit-preset::…>` |
 | Artisan command | `laranail:authkit.install` | `laranail::authkit-preset.install` |
+- Release workflow: a `workflow_dispatch` that re-runs a release against a tag that already exists. A release tag can never be moved or reused, so a run that died at `composer install` or in the SBOM step was previously unrecoverable.
 
+### Changed
+
+- Require AuthKit `^0.1.3 || dev-main` for the verified email-change backend; Composer uses main until a compatible stable release is tagged.
+- Keep profile navigation, form actions and email-change redirects on the current guard's mount.
+- Run shared facade/config-key guards and two-request state isolation checks alongside real driver-contract and published-config tests.
+- Inject authentication service dependencies; retain documented line-level exceptions for public static compatibility APIs and framework-owned construction.
+- Standardized the README, documentation navigation, installation and feature-scope guidance;
+  added localization and troubleshooting references and corrected stale setup instructions.
+- Aligned contribution guidance and GitHub issue/PR templates with the shared repository conventions.
+- CI runs sequential tests on PHP 8.5 against MySQL, MariaDB, and PostgreSQL alongside SQLite.
+  Database jobs disable coverage, and the test harness registers migrations consistently across drivers.
+- A tag-driven release workflow: it builds the GitHub release body from this file's matching
+  section, marks any `-` suffix as a pre-release, and attaches a CycloneDX SBOM. The package had
+  none, which is why it has tags and no GitHub releases.
+- CI gained a weekly scheduled run on the default branch. Nothing ran on a merge, so drift on
+  `main` was invisible until an unrelated pull request went red.
+- CI runs sequential tests on PHP 8.5 against MySQL, MariaDB, and PostgreSQL alongside SQLite.
+  Database jobs disable coverage, and the test harness registers migrations consistently across drivers.
+- Release workflow: `Latest` is no longer asserted for every final tag. A `latest` dispatch input set to `false` lets a patch to an older line publish without demoting a newer one, and the tag shape is validated against the release conventions before anything is published.
+- The credential-literal guard's `minFiles` floor now equals the number of files it actually inspects, so a glob that stops matching fails instead of reporting a clean tree.
+- Release workflow: `permissions` is read-only at the top level and widened to `contents: write` on the release job only, so a job added later starts with no write access. The tag trigger is one pattern rather than two -- GitHub's `*` matches `.` and `-`, so `v*.*.*` already starts on `v0.1.0-rc.1`.
+
+- `composer test` now runs serially, matching what CI invokes. It ran `pest --parallel`, which
+  this suite cannot survive: `UsesPublishedPresetViews` publishes into `resource_path()` and its
+  teardown deletes that same shared directory, so one worker's teardown removes another's fixture
+  mid-assertion. Measured 2026-11-30 — three parallel runs failed 12, 7 and 7 tests, a different
+  set each time, while the serial run passed all 162. CI was never affected because it runs
+  `vendor/bin/pest --colors=never`, which is exactly why the local gate was the untrustworthy one.
+  The publish site now carries a note against reintroducing `--parallel` before the directory is
+  made unique per worker.
 ### Deprecated
 
 - **`<x-authkit-social-buttons />`.** Use `<x-laranail-authkit-preset::social-buttons />`. The old tag
@@ -184,33 +158,45 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   three controllers, `AuthPreset::socialProviders()`, `AuthPreset::enabledSocialProviders()`,
   `AuthPreset::afterSocialLoginRedirect()`, and the `--social` installer option with its provider
   prompt, its migration publish step and its `AUTHKIT_<PROVIDER>_*` writes.
-
   This package still owns the prefixes, guards, middleware, route-name prefixes and guard mounts;
   the social package inherits them when both are installed.
-
   **Upgrading:** run `php artisan laranail::authkit-social-login.install --social=<provider>` instead
   of passing `--social` here, and delete the `social` config block. `Features::social()` no longer
   exists, so published config that still references it will fatal.
-
 - **The `COMPOSER_AUTH_TOKEN` secret wiring**, which passed `LARANAIL_REPO_TOKEN` to the shared
   tests workflow for the period when the social dependency was private.
-
   It was wrong twice over. The dependency is public, so composer clones it anonymously — and
   `LARANAIL_REPO_TOKEN` was never created, so the expression resolved to an empty string and
   configured composer auth with a blank token. That is what produced an install failure naming an
   SSH url this manifest does not contain: composer's GitHubDriver fell back from the API to a direct
   clone and rewrote the url itself, which sent the diagnosis toward credentials for weeks.
-
 - **The Facebook social button and provider key.** `laranail/authkit-social` no longer ships
   `SocialProvider::FACEBOOK` — Facebook asserts no email-verification claim, so it could never sign
   in — and the button, the `--social=` help text, and the documented provider list follow it.
   Breaking for any application listing `facebook` in `laranail.authkit-preset.social.providers`:
   remove it, or the login page renders a button for a provider that returns a 404.
-
 - `composer.lock` is no longer tracked. A library's lock records a resolution consumers never use.
 
 ### Fixed
 
+- Publish the full `blade/` and `components/` view tree so application overrides match Laravel's lookup paths; include the companion mount file with published web routes.
+- Preserve text input and the full 21-character recovery-code format across factor-proof forms; remove the registration form's fixed password-length hint so it does not contradict configured validation.
+- Additional guard routes now resolve the most specific route-name prefix instead of matching the primary guard first.
+- Accept full 21-character recovery codes for two-factor challenges, disabling two-factor
+  authentication, and regenerating recovery codes.
+- Use a text keyboard for the authenticator or recovery-code challenge input.
+- `POST {prefix}/user/two-factor` returned a `TypeError` instead of redirecting when two-factor was
+  already enabled: `begin()` declared `: View` and returned a `RedirectResponse`.
+- The core's Turnstile rule is handed over only while this package is actually protecting the
+  forms. It was switched off unconditionally, but `ValidateCaptcha` returns early unless bot
+  protection is an enabled feature and that feature is not in the shipped defaults — so an
+  application that had enabled Turnstile lost it and got nothing in its place.
+- A JSON caller is told a two-factor challenge is required (202) rather than receiving a redirect
+  to a browser page. Requires the AuthKit release that stops the core negotiating before it
+  authenticates.
+- Accept full 21-character recovery codes for two-factor challenges, disabling two-factor
+  authentication, and regenerating recovery codes.
+- Use a text keyboard for the authenticator or recovery-code challenge input.
 - CAPTCHA validation now preserves ordinary field errors for inline display and supports provider-managed fields such as Turnstile.
 - Authenticated account pages share the dashboard layout, with account links and a user menu for logout.
 - **Bare route names no longer break a sibling package's fallback.** The URL generator holds one
@@ -219,13 +205,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   resolving. The provider now captures the previously installed resolver and delegates every name it
   does not resolve to it; its own bare names (`login`, `password.reset`, `api.login`, ...) resolve
   exactly as before.
-
 - **`install --stack=` failed instead of prompting.** The fall-through to the interactive stack
   picker was written with `??`, which substitutes for `null` -- what an OMITTED option gives. An
   option supplied without a value arrives as `''`, so the prompt was skipped and the install then
   compared `'' !== 'blade'` and exited with "Only the [blade] stack is currently supported", naming
   a stack the caller never chose. Now uses `strOption()`, which reports absent and empty alike.
-
 - The installer wrote a Tailwind `@source` glob pointing at `vendor/laravel/laranail`, a path that
   never existed. It matched zero files, so a clean asset build purged every utility class the auth
   views use and the pages shipped unstyled.
@@ -234,5 +218,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   application's `User` model a syntax error.
 - Migration publishing was not idempotent. `vendor:publish` re-stamps a fresh timestamp on every
   run, so a second install left two files declaring the same table and `migrate` died.
+- Release workflow: the CHANGELOG extractor stopped at the next version heading only, so the **last** section in the file ran to EOF and the release body ended in `[0.1.0]: https://...` link-reference lines. It now also stops at the link block.
+- `laranail/authkit` is required at `^0.1.2`. `JsonLoginTwoFactorTest` exercises the two-factor
+  challenge a JSON caller gets from the browser login, and that branch is only reachable once the
+  core authenticates before choosing its response representation, which first ships in authkit
+  `v0.1.2`. At `^0.1.1` the `prefer-lowest` legs resolved `v0.1.1` and both tests failed while
+  `prefer-stable` passed, so the floor stated less than the code needs.
+
+## [0.1.0] - 2026-10-19
+
+### Added
+
+- The Blade frontend scaffolding for AuthKit: views and routes for login, registration, password
+  reset, email verification, two-factor enrolment and challenge, recovery codes, password
+  confirmation, profile and password updates, passkeys and a dashboard; multi-guard mounts; the
+  `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
+  route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
 [Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/laranail/authkit-preset/releases/tag/v0.1.0
