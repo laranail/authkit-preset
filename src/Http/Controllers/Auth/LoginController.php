@@ -14,6 +14,11 @@ use Simtabi\Laranail\AuthKit\Http\Controllers\AbstractAttemptEmailPasswordLoginC
 
 class LoginController extends AbstractAttemptEmailPasswordLoginController
 {
+    public function __construct(
+        private TwoFactorAuthentication $twoFactor,
+        private \Illuminate\Contracts\Events\Dispatcher $events,
+    ) {}
+
     public function create(): View
     {
         return view(view: AuthPreset::view(page: 'login'));
@@ -26,13 +31,14 @@ class LoginController extends AbstractAttemptEmailPasswordLoginController
 
     protected function handlePassed(Request $request, AuthResult $result, LoginUserInterface $loginAction): mixed
     {
-        if (app(TwoFactorAuthentication::class)->enabled($result->user)) {
+        if ($this->twoFactor->enabled($result->user)) {
             $request->session()->put('authkit.two_factor_pending', [
                 'user_id'  => $result->user->getAuthIdentifier(),
                 'guard'    => $this->guard(),
                 'remember' => $request->boolean('remember'),
             ]);
             $request->session()->regenerate();
+            $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeStarted($result->user::class, (string) $result->user->getAuthIdentifier(), $this->guard()));
 
             // Same gate, whichever representation the caller asked for. A fetch client cannot
             // usefully follow a 302 to a browser page, so it is told a challenge is required and

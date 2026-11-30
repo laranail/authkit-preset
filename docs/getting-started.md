@@ -4,6 +4,8 @@ Install, run the installer, and sign in — the shortest path to a working auth 
 
 ## Install and scaffold
 
+First add the host Composer repositories from [Installation](installation.md).
+
 ```bash
 composer require laranail/authkit-preset
 php artisan laranail::authkit-preset.install
@@ -12,8 +14,9 @@ php artisan laranail::authkit-preset.install
 The installer asks which preset features you want and which model to authenticate. Non-interactively:
 
 ```bash
-php artisan laranail::authkit-preset.install --no-interaction \
-    --stack=blade --api --password-reset --email-verification --passkeys \
+# @credential-literal-exempt: a boolean installer feature flag, not a value
+php artisan laranail::authkit-preset.install --no-interaction --password-reset \
+    --stack=blade --api --email-verification --passkeys \
     --model='App\Models\User'
 ```
 
@@ -24,6 +27,8 @@ the preset then renders its buttons on the login and registration pages.
 
 ```bash
 php artisan migrate
+npm install
+npm run build
 ```
 
 ## Sign in
@@ -50,7 +55,7 @@ published:
 
 ```bash
 php artisan vendor:publish --tag=laranail::authkit-preset-views
-php artisan vendor:publish --tag=laranail::authkit-preset-lang
+php artisan vendor:publish --tag=laranail::authkit-preset-translations
 ```
 
 A published guest form must keep its `@csrf` and, where bot protection is on, its `<x-captcha />`.

@@ -7,12 +7,12 @@ declare(strict_types=1);
 | laranail/authkit-preset — user-facing strings
 |--------------------------------------------------------------------------
 |
-| Referenced as laranail-authkit-preset::messages.*, matching the package's
+| Referenced as laranail/authkit-preset::messages.*, matching the package's
 | view namespace. Publish with:
 |
-|     php artisan vendor:publish --tag=laranail::authkit-preset-lang
+|     php artisan vendor:publish --tag=laranail::authkit-preset-translations
 |
-| Published files land in lang/vendor/laranail-authkit-preset, which is where
+| Published files land in lang/vendor/laranail/authkit-preset, which is where
 | Laravel looks for overrides of this namespace.
 |
 */
@@ -70,6 +70,23 @@ return [
         'name'   => 'Name',
         'email'  => 'Email address',
         'submit' => 'Save',
+    ],
+
+    'email_change' => [
+        'help'          => 'Your current address stays active until you verify the new address.',
+        'pending'       => 'Verification is pending for :email.',
+        'expires'       => 'This link expires at :time.',
+        'resend'        => 'Resend verification link',
+        'cancel'        => 'Cancel email change',
+        'sent'          => 'A verification link has been sent to your new address.',
+        'cancelled'     => 'Your pending email change has been cancelled.',
+        'changed'       => 'Your email address has been changed and verified.',
+        'confirm_title' => 'Verify your new email address',
+        'confirm_intro' => 'Confirm the change to :email. Your current address stays active until you confirm.',
+        'confirm'       => 'Confirm email change',
+        'invalid'       => 'This email change is unavailable or expired. Request a new link from your profile.',
+        'back'          => 'Back to profile',
+        'saved'         => 'Your profile has been saved.',
     ],
 
     'verification' => [
