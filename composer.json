@@ -61,7 +61,7 @@
     "scripts": {
         "format": "@pint-fix",
         "test": [
-            "vendor/bin/pest --parallel"
+            "vendor/bin/pest --no-coverage"
         ],
         "lint": [
             "@pint"

@@ -135,6 +135,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The credential-literal guard's `minFiles` floor now equals the number of files it actually inspects, so a glob that stops matching fails instead of reporting a clean tree.
 - Release workflow: `permissions` is read-only at the top level and widened to `contents: write` on the release job only, so a job added later starts with no write access. The tag trigger is one pattern rather than two -- GitHub's `*` matches `.` and `-`, so `v*.*.*` already starts on `v0.1.0-rc.1`.
 
+- `composer test` now runs serially, matching what CI invokes. It ran `pest --parallel`, which
+  this suite cannot survive: `UsesPublishedPresetViews` publishes into `resource_path()` and its
+  teardown deletes that same shared directory, so one worker's teardown removes another's fixture
+  mid-assertion. Measured 2026-11-30 — three parallel runs failed 12, 7 and 7 tests, a different
+  set each time, while the serial run passed all 162. CI was never affected because it runs
+  `vendor/bin/pest --colors=never`, which is exactly why the local gate was the untrustworthy one.
+  The publish site now carries a note against reintroducing `--parallel` before the directory is
+  made unique per worker.
 ### Deprecated
 
 - **`<x-authkit-social-buttons />`.** Use `<x-laranail-authkit-preset::social-buttons />`. The old tag

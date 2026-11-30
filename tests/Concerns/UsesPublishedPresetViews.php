@@ -15,6 +15,13 @@ trait UsesPublishedPresetViews
     {
         $directory = resource_path('views/vendor/laranail/authkit-preset');
         File::deleteDirectory($directory);
+        // This publishes into resource_path(), which every test in the process tree shares, and
+        // removePublishedPresetViews() below deletes that same directory. Under `pest --parallel`
+        // one test's teardown therefore removes another's fixture mid-assertion and the finder
+        // falls back to the package path. Measured 2026-11-30: three parallel runs failed 12, 7
+        // and 7 tests, a different set each time, while the serial run passed all 162. CI runs
+        // serially (`vendor/bin/pest --colors=never`), so do not reintroduce --parallel to
+        // `composer test` without first making this directory unique per worker.
         $this->artisan('vendor:publish', ['--tag' => 'laranail::authkit-preset-views'])->assertSuccessful();
 
         // Publishing occurs after the test application's boot. A normal next request boots with
