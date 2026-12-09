@@ -235,8 +235,12 @@ class InstallCommand extends PackageToolsInstallCommand
                 static fn (string $feature): bool => $feature !== 'two-factor-authentication',
             )),
             scroll: count(value: $authenticationFeatures),
-            // into seems not to be supported by prompter
-            // info: static fn (string $feature): ?string => $featureDescriptions[$feature] ?? null,
+            // The prompter forwards every argument to Laravel Prompts, whose multiselect has taken
+            // `info` since 0.3.18 (console's floor): the highlighted feature's description shows
+            // under the list. Prompts' non-interactive fallback does not render it. laranail/console's
+            // @method for multiselect omits the parameter; the installer test drives the real prompter.
+            // @phpstan-ignore argument.unknown
+            info: static fn (string $feature): string => $featureDescriptions[$feature] ?? '',
             hint: 'Most features are selected by default. Two-factor authentication requires deliberate opt-in.',
         )->getResult();
 

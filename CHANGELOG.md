@@ -192,6 +192,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The installer's feature prompt shows the highlighted feature's description. The descriptions
+  were built and then dropped, on a comment saying the prompter could not show them; it forwards
+  `info` to Laravel Prompts, which has supported it since 0.3.18.
+
 - **Two-factor pages on a second guard's mount return to that mount.** Enabling, re-submitting
   enrolment or disabling two-factor on, say, `admin/auth` redirected to the primary mount's
   two-factor page, and signing in there sent an enrolled account to the primary mount's challenge
