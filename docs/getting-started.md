@@ -22,7 +22,9 @@ php artisan laranail::authkit-preset.install --no-interaction --password-reset \
 
 It publishes the config, adds the traits and interfaces your selected features need to the model,
 publishes the account lockout migration every install needs plus only the migrations those features
-require, and writes the environment variables. For the
+require, and writes the environment variables. An AuthKit that hands the migrator its own migrations
+creates those tables from `php artisan migrate` too; a published copy keeps the shipped file name,
+so nothing runs twice. For the
 recommended social-login integration, install `laranail/authkit-social-login` and run its installer;
 the preset then renders its buttons on the login and registration pages.
 

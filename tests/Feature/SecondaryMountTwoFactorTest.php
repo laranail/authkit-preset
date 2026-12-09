@@ -5,8 +5,6 @@ declare(strict_types=1);
 use Workbench\App\Models\User;
 use Illuminate\Auth\SessionGuard;
 use PragmaRX\Google2FA\Google2FA;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 use Simtabi\Laranail\AuthKit\Services\TwoFactorAuthentication;
 
@@ -38,9 +36,7 @@ trait SecondaryMountTwoFactorEnvironment
 uses(SecondaryMountTwoFactorEnvironment::class);
 
 beforeEach(function (): void {
-    Schema::table('users', function (Blueprint $table): void {
-        $table->string('two_factor_method')->default('none');
-    });
+    ensureTwoFactorMethodColumn();
 
     $this->admin = User::factory()->create(['password' => bcrypt(TestCredentials::password())]);
     $twoFactor = app(TwoFactorAuthentication::class);
