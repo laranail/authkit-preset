@@ -1,3 +1,9 @@
-name: laranail-auth-preset
+name: laranail-authkit-preset
+# The providers tests/TestCase.php registers, in the same order. Larastan boots the application
+# from this file, so a class named here that does not exist stops the analysis before it starts.
 providers:
-    - Simtabi\Laranail\AuthPreset\AuthPresetServiceProvider
+    - Laravel\Fortify\FortifyServiceProvider
+    - Laravel\Sanctum\SanctumServiceProvider
+    - Simtabi\Laranail\AuthKit\Providers\AuthKitServiceProvider
+    - Simtabi\Laranail\Captcha\Providers\CaptchaServiceProvider
+    - Simtabi\Laranail\AuthKit\Preset\Providers\PresetServiceProvider

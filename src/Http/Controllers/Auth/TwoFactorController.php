@@ -14,9 +14,12 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\AuthKit\Services\TwoFactorAuthentication;
+use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
 
 final class TwoFactorController
 {
+    use ResolvesAuthenticatedUser;
+
     public function __construct(
         private \Illuminate\Contracts\Auth\Factory $auth,
         private \Illuminate\Contracts\Events\Dispatcher $events,
@@ -24,7 +27,7 @@ final class TwoFactorController
 
     public function index(Request $request, TwoFactorAuthentication $twoFactor): View
     {
-        $user = $request->user(AuthPreset::guardForCurrentRoute());
+        $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         return view(AuthPreset::view('two-factor-settings'), [
             'enabled'           => $twoFactor->enabled($user),
@@ -34,7 +37,7 @@ final class TwoFactorController
 
     public function begin(Request $request, TwoFactorAuthentication $twoFactor): View|RedirectResponse
     {
-        $user = $request->user(AuthPreset::guardForCurrentRoute());
+        $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         if ($twoFactor->enabled($user)) {
             return redirect()->route(AuthPreset::routeName('user-two-factor.index'));
@@ -48,10 +51,10 @@ final class TwoFactorController
         ]);
     }
 
-    public function confirm(Request $request, TwoFactorAuthentication $twoFactor): View|RedirectResponse
+    public function confirm(Request $request, TwoFactorAuthentication $twoFactor): View
     {
         $request->validate(['code' => ['required', 'string', 'size:6', 'regex:/^\d{6}$/']]);
-        $codes = $twoFactor->confirm($request->user(AuthPreset::guardForCurrentRoute()), $request->string('code')->toString());
+        $codes = $twoFactor->confirm($this->authenticatedUser($request, AuthPreset::guardForCurrentRoute()), $request->string('code')->toString());
 
         if ($codes === null) {
             throw ValidationException::withMessages(['code' => 'The authenticator code is invalid.']);
@@ -63,7 +66,7 @@ final class TwoFactorController
     public function disable(Request $request, TwoFactorAuthentication $twoFactor): RedirectResponse
     {
         $request->validate(['code' => ['required', 'string', 'min:6', 'max:21']]);
-        $user = $request->user(AuthPreset::guardForCurrentRoute());
+        $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         if (! $twoFactor->verify($user, $request->string('code')->toString())) {
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
@@ -74,10 +77,10 @@ final class TwoFactorController
         return redirect()->route(AuthPreset::routeName('user-two-factor.index'))->with('status', 'two-factor-disabled');
     }
 
-    public function regenerateRecoveryCodes(Request $request, TwoFactorAuthentication $twoFactor): View|RedirectResponse
+    public function regenerateRecoveryCodes(Request $request, TwoFactorAuthentication $twoFactor): View
     {
         $request->validate(['code' => ['required', 'string', 'min:6', 'max:21']]);
-        $user = $request->user(AuthPreset::guardForCurrentRoute());
+        $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         if (! $twoFactor->verify($user, $request->string('code')->toString())) {
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
