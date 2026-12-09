@@ -8,15 +8,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
-use Simtabi\Laranail\AuthKit\Services\EmailChange;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use Simtabi\Laranail\AuthKit\Contracts\EmailChangeInterface;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
 
 final class EmailChangeController
 {
     use ResolvesAuthenticatedUser;
 
-    public function show(Request $request, EmailChange $changes): Response
+    public function show(Request $request, EmailChangeInterface $changes): Response
     {
         // A GET only displays confirmation. Mail scanners cannot consume the proof.
         $token = $request->query('token');
@@ -28,7 +28,7 @@ final class EmailChangeController
         ])->header('Referrer-Policy', 'no-referrer');
     }
 
-    public function confirm(Request $request, EmailChange $changes): RedirectResponse
+    public function confirm(Request $request, EmailChangeInterface $changes): RedirectResponse
     {
         try {
             $input = $request->validate(['token' => ['required', 'string', 'size:64']]);
@@ -43,7 +43,7 @@ final class EmailChangeController
             ->with('status', 'email-changed');
     }
 
-    public function resend(Request $request, EmailChange $changes): RedirectResponse
+    public function resend(Request $request, EmailChangeInterface $changes): RedirectResponse
     {
         $user = $this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute());
         $pending = $changes->pending($user);
@@ -62,7 +62,7 @@ final class EmailChangeController
             ->with('status', 'email-change-sent');
     }
 
-    public function destroy(Request $request, EmailChange $changes): RedirectResponse
+    public function destroy(Request $request, EmailChangeInterface $changes): RedirectResponse
     {
         $changes->cancel($this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute()));
 

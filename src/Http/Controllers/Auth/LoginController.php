@@ -10,13 +10,13 @@ use Illuminate\Http\Request;
 use Simtabi\Laranail\AuthKit\Support\AuthResult;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
-use Simtabi\Laranail\AuthKit\Services\TwoFactorAuthentication;
+use Simtabi\Laranail\AuthKit\Contracts\TwoFactorAuthenticationInterface;
 use Simtabi\Laranail\AuthKit\Http\Controllers\AbstractAttemptEmailPasswordLoginController;
 
 class LoginController extends AbstractAttemptEmailPasswordLoginController
 {
     public function __construct(
-        private TwoFactorAuthentication $twoFactor,
+        private TwoFactorAuthenticationInterface $twoFactor,
         private \Illuminate\Contracts\Events\Dispatcher $events,
     ) {}
 

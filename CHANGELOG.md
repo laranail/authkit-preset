@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed -- the browser flows go through an application's AuthKit decorators
+
+- The login, two-factor, profile and email-change controllers ask for AuthKit's
+  `TwoFactorAuthenticationInterface` and `EmailChangeInterface` instead of the classes, so a
+  decorator an application registers with `$app->extend()` sees these flows too.
+  `tests/Architecture/AuthKitSeamsTest.php` fails on any controller that types an AuthKit service
+  class. This needs the AuthKit release that adds those interfaces; the `laranail/authkit`
+  constraint is raised to it when that release is tagged.
+
 ### Added
 
 - **The installer publishes AuthKit's account lockout migration on every install**, whichever
