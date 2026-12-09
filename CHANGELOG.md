@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed -- BREAKING: requires AuthKit 0.2
+
+- `laranail/authkit` is required at `^0.2`, the first release with `TwoFactorAuthenticationInterface` and
+  the decorator seams the browser flows now resolve. It replaces `^0.1.3 || dev-main`: `dev-main` was
+  there until a stable tag carried the email-change backend, which v0.1.3 did, and `dev-main` still
+  satisfies `^0.2` through its `0.2.x-dev` alias.
+
 ### Changed -- the browser flows go through an application's AuthKit decorators
 
 - The login, two-factor, profile and email-change controllers ask for AuthKit's
