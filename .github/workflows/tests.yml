@@ -33,6 +33,11 @@ jobs:
       # the suite would test a manifest this package does not ship. Remove this
       # line only once that default is ["*"].
       laravel-versions: '["*"]'
+      # The required legs. composer.json declares `^8.5`, so 8.5 is the floor and the only
+      # release Laravel 13 supports at or above it; prefer-lowest and prefer-stable both still
+      # run from the shared workflow's default `stabilities`. 8.6 is deliberately NOT here:
+      # see `pest-next` below.
+      php-versions: '["8.5"]'
       php-extensions: 'dom, curl, libxml, mbstring, sqlite3, pdo_sqlite, zip'
       test-command: 'vendor/bin/pest --colors=never'
     # No secrets. `laranail/authkit-social-login` is PUBLIC, so composer clones it
@@ -49,6 +54,37 @@ jobs:
     #
     # If a private laranail dependency is ever added here, the token has to be
     # created before the wiring is restored, not alongside it.
+
+  # Informational only: an early warning, never a merge gate. Laravel 13 lists PHP 8.3-8.5 as
+  # supported, and 8.6 is a nightly build, so a red leg here says "something will break on the
+  # next PHP", not "this change is wrong". `continue-on-error` keeps the workflow green when it
+  # fails, and the job must never be added to the branch ruleset's required checks. Hand-rolled
+  # rather than a second call to the shared workflow, because a job that calls a reusable
+  # workflow cannot carry `continue-on-error`.
+  pest-next:
+    name: PHP 8.6 (nightly) · informational, not required
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    env:
+      # @credential-literal-exempt: a secrets expression GitHub resolves at run time, not a literal
+      COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP 8.6 (nightly)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.6'
+          extensions: dom, curl, libxml, mbstring, sqlite3, pdo_sqlite, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress
+
+      - name: Run tests
+        run: vendor/bin/pest --colors=never --no-coverage
 
   database:
     name: PHP 8.5 · ${{ matrix.name }}
@@ -98,6 +134,7 @@ jobs:
           - ${{ matrix.port }}:${{ matrix.port }}
         options: ${{ matrix.health }}
     env:
+      # @credential-literal-exempt: a secrets expression GitHub resolves at run time, not a literal
       COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ secrets.GITHUB_TOKEN }}"}}'
     steps:
       - uses: actions/checkout@v7
