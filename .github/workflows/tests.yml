@@ -81,7 +81,9 @@ jobs:
           coverage: none
 
       - name: Install dependencies
-        run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress
+        # Pest's paratest lists no PHP 8.6 yet, so without this flag the job stops at
+        # the resolve and never runs a test. The code under test is what this leg is for.
+        run: composer update --prefer-stable --prefer-dist --no-interaction --no-progress --ignore-platform-req=php
 
       - name: Run tests
         run: vendor/bin/pest --colors=never --no-coverage
