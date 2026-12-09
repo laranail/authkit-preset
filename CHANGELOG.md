@@ -15,6 +15,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Controllers that read the signed-in user now say it cannot be null.** A route mounted without
   authentication middleware fails with a `LogicException` naming the route, rather than a
   `TypeError` or a null-property warning inside AuthKit's services.
+- **A documentation guard** (`tests/Architecture/DocumentationStandardTest.php`): 26 pages, each
+  ending at the index footer once, linked from the README, with one H1; every env name the config
+  reads is documented and every documented `AUTHKIT_PRESET_*` name is read; every `--tag=` in the
+  docs is registered and every registered tag is documented.
 - Verified email-change browser confirmation, pending status, expiry, resend and cancellation, using AuthKit's backend with guard-aware links and translated feedback.
 - Integration tests for published views/routes and real authentication flows, including recovery codes, disabled features and multiple guards.
 - Browser two-factor challenge started, failed and completed events, with immutable account/guard metadata and no duplicate core account hooks.
