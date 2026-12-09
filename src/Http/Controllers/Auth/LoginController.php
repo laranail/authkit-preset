@@ -56,12 +56,12 @@ class LoginController extends AbstractAttemptEmailPasswordLoginController
             if ($request->expectsJson()) {
                 return $this->jsonResponse(
                     status: 'two-factor-required',
-                    data: ['challenge_url' => route(AuthPreset::routeName('two-factor.challenge'))],
+                    data: ['challenge_url' => route(AuthPreset::routeNameForCurrentRoute('two-factor.challenge'))],
                     code: 202,
                 );
             }
 
-            return redirect()->route(AuthPreset::routeName('two-factor.challenge'));
+            return redirect()->route(AuthPreset::routeNameForCurrentRoute('two-factor.challenge'));
         }
 
         return parent::handlePassed($request, $result, $loginAction);

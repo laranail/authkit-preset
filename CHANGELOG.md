@@ -192,6 +192,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Two-factor pages on a second guard's mount return to that mount.** Enabling, re-submitting
+  enrolment or disabling two-factor on, say, `admin/auth` redirected to the primary mount's
+  two-factor page, and signing in there sent an enrolled account to the primary mount's challenge
+  (the JSON `challenge_url` too). `TwoFactorController` and `LoginController` now name the current
+  mount's routes.
+
 - The localization and getting-started pages told readers to publish
   `laranail::authkit-preset-translations`, which was never registered, so the command published
   nothing. The tag is `laranail::authkit-preset-lang`; `architecture.md`'s tag list said the same.

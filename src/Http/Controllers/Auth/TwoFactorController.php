@@ -40,7 +40,7 @@ final class TwoFactorController
         $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         if ($twoFactor->enabled($user)) {
-            return redirect()->route(AuthPreset::routeName('user-two-factor.index'));
+            return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-two-factor.index'));
         }
 
         $setup = $twoFactor->begin($user);
@@ -74,7 +74,7 @@ final class TwoFactorController
 
         $twoFactor->disable($user);
 
-        return redirect()->route(AuthPreset::routeName('user-two-factor.index'))->with('status', 'two-factor-disabled');
+        return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-two-factor.index'))->with('status', 'two-factor-disabled');
     }
 
     public function regenerateRecoveryCodes(Request $request, TwoFactorAuthentication $twoFactor): View
@@ -96,7 +96,7 @@ final class TwoFactorController
         $pending = $request->session()->get('authkit.two_factor_pending');
 
         if (! is_array($pending)) {
-            return redirect()->route(AuthPreset::routeName('login'));
+            return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'));
         }
 
         return view(AuthPreset::view('two-factor-challenge'));
@@ -108,7 +108,7 @@ final class TwoFactorController
         $pending = $request->session()->get('authkit.two_factor_pending');
 
         if (! is_array($pending) || ! isset($pending['guard'], $pending['user_id'])) {
-            return redirect()->route(AuthPreset::routeName('login'));
+            return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'));
         }
 
         $guard = $this->auth->guard($pending['guard']);
