@@ -93,6 +93,19 @@ it('previews all requested steps without changing any files even with force', fu
     expect(installerTree($this->installerRoot))->toBe($this->beforeInstall);
 });
 
+it('publishes the account lockout migration whichever features were chosen, and only once', function (): void {
+    $options = ['--no-interaction' => true, '--stack' => 'blade'];
+
+    $this->artisan('laranail::authkit-preset.install', $options)
+        ->expectsOutputToContain('Account lockout migration published.')
+        ->assertSuccessful();
+    $this->artisan('laranail::authkit-preset.install', $options)
+        ->expectsOutputToContain('Skipped [create_authkit_account_lockouts_table]')
+        ->assertSuccessful();
+
+    expect(glob(database_path('migrations') . '/*_create_authkit_account_lockouts_table.php'))->toHaveCount(1);
+});
+
 it('rejects unknown skip steps before changing any files', function (): void {
     $this->artisan('laranail::authkit-preset.install', [...installerOptions(), '--skip' => ['unknown-step'], '--force' => true])
         ->expectsOutputToContain('Unknown installation step(s): unknown-step.')

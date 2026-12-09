@@ -44,7 +44,8 @@ require AuthKit `^0.1.3` or `dev-main`; until a stable tag includes that backend
 
 ### Getting started
 
-1. Run the migrations the installer published for your selected features:
+1. Run the migrations the installer published: the account lockout table, which AuthKit's lockout
+   needs because it is on by default, and those for your selected features:
 
    ```bash
    php artisan migrate

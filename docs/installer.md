@@ -27,7 +27,7 @@ php artisan laranail::authkit-preset.install --stack=blade --api --passkeys --pu
 | `config` | AuthKit/preset config publishing and selected feature updates |
 | `tailwind` | Tailwind source registration |
 | `passkeys` | Passkey JavaScript and package.json updates |
-| `migrations` | All selected Sanctum, passkey and two-factor migrations |
+| `migrations` | The account lockout migration on every install, plus the selected Sanctum, passkey and two-factor migrations |
 | `routes` | Optional route publishing |
 | `views` | Optional Blade view publishing |
 | `environment` | .env and .env.example updates |

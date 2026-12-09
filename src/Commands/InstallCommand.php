@@ -135,6 +135,13 @@ class InstallCommand extends PackageToolsInstallCommand
             $this->installPasskeyFrontend();
         }
 
+        // laranail/authkit turns account lockout on by default and fails sign-in closed without its
+        // table, so every install publishes it, whichever features were chosen.
+        if ($this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.lockout_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-lockout-migrations', name: 'create_authkit_account_lockouts_table')) {
+            $this->newLine();
+            $this->info(string: 'Account lockout migration published. Run `php artisan migrate` to create the authkit_account_lockouts table.');
+        }
+
         if ($wantsTwoFactorAuthentication && $this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.two_factor_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-two-factor-migrations', name: 'add_two_factor_authentication_to_users_table')) {
             $this->newLine();
             $this->info(string: 'Two-factor authentication migration published. Run `php artisan migrate` to add the two_factor_method and TOTP fields.');
@@ -163,7 +170,7 @@ class InstallCommand extends PackageToolsInstallCommand
             $this->info(string: "Authentication model configured: {$authModel}.");
         }
 
-        if (($wantsApi || $wantsPasskeys) && ! $dryRun && ! $this->isStepSkipped('migrations')) {
+        if (! $dryRun && ! $this->isStepSkipped('migrations')) {
             $this->line(string: 'Migrations were published to the application database/migrations directory. If this model belongs to a module, move the migrations to that module only if its module system owns migration loading.');
         }
 

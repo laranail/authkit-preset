@@ -80,6 +80,8 @@ abstract class TestCase extends OrchestraTestCase
             dirname(__DIR__) . '/vendor/orchestra/testbench-core/laravel/migrations',
             dirname(__DIR__) . '/vendor/laravel/fortify/database/migrations',
             dirname(__DIR__) . '/vendor/laranail/authkit/database/migrations/passkeys',
+            // authkit turns account lockout on by default, and every sign-in reads this table.
+            dirname(__DIR__) . '/vendor/laranail/authkit/database/migrations/lockout',
             dirname(__DIR__) . '/vendor/laravel/sanctum/database/migrations',
         ]);
     }

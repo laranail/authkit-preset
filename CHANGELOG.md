@@ -9,6 +9,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The installer publishes AuthKit's account lockout migration on every install**, whichever
+  features are chosen. AuthKit turns account lockout on by default and fails sign-in closed without
+  its table. It is published once: a re-run skips it, as it does the other migrations.
+
 - **Larastan at level 8** (`composer analyse`, `static-analysis.yml`), matching laranail/authkit.
   `phpstan-baseline.neon` holds 6 entries, each named in `BaselineAdmissibilityTest`, which refuses
   any finding that means the code cannot work as written; CI fails if the baseline grows past 6.
