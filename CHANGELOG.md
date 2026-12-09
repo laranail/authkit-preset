@@ -115,6 +115,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Breaking for PHP 8.4 consumers: the PHP floor is now `^8.5`**, up from `^8.4.1 || ^8.5`. An
+  application still on PHP 8.4 can no longer install or update this package; stay on the previous
+  release until the host moves to PHP 8.5.
 - Require AuthKit `^0.1.3 || dev-main` for the verified email-change backend; Composer uses main until a compatible stable release is tagged.
 - Keep profile navigation, form actions and email-change redirects on the current guard's mount.
 - Run shared facade/config-key guards and two-request state isolation checks alongside real driver-contract and published-config tests.

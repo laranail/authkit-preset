@@ -19,7 +19,7 @@ Then rebuild the assets with `npm run build` (or run `npm run dev` while develop
 
 ## Requirements
 
-PHP `^8.4.1 || ^8.5`, Laravel `^13.0`, and a host Blade layout/assets pipeline. Composer installs
+PHP `^8.5`, Laravel `^13.0`, and a host Blade layout/assets pipeline. Composer installs
 AuthKit, captcha and the supporting Laranail packages; social-login remains optional.
 
 ## Automated installation
