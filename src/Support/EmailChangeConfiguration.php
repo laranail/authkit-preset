@@ -17,6 +17,7 @@ final class EmailChangeConfiguration implements Repository
         private Router $router,
     ) {}
 
+    /** @param array<array-key, mixed>|string $key */
     public function get($key, $default = null): mixed
     {
         $value = $this->config->get($key, $default);
@@ -40,6 +41,7 @@ final class EmailChangeConfiguration implements Repository
         return $this->config->all();
     }
 
+    /** @param array<array-key, mixed>|string $key */
     public function set($key, $value = null): void
     {
         $this->config->set($key, $value);

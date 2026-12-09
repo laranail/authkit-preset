@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\AuthKit\Preset\Commands;
 
 use ReflectionClass;
+use RuntimeException;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 use Simtabi\Laranail\Package\Tools\Package;
@@ -242,10 +243,24 @@ class InstallCommand extends PackageToolsInstallCommand
         return array_values(array: array_unique(array: array_merge($features, $explicit)));
     }
 
-    /** @return array<string, string> */
+    /**
+     * Each feature's label, keyed by its value.
+     *
+     * Built from the cases rather than through the enumerator's `labels()`, which types its keys
+     * `int|string` because it also serves int-backed and pure enums. Every case here is
+     * string-backed, so the keys are strings, as `featureDescriptions()` below already relies on.
+     *
+     * @return array<string, string>
+     */
     private function authenticationFeatures(): array
     {
-        return AuthenticationFeature::labels();
+        $labels = [];
+
+        foreach (AuthenticationFeature::cases() as $feature) {
+            $labels[$feature->value] = $feature->label();
+        }
+
+        return $labels;
     }
 
     /** @return array<string, string> */
@@ -468,6 +483,12 @@ class InstallCommand extends PackageToolsInstallCommand
 
         $contents = file_get_contents(filename: $cssPath);
 
+        // The file exists, so false means it could not be read. Say which file, rather than fail
+        // with a TypeError on the first string function that receives it.
+        if ($contents === false) {
+            throw new RuntimeException("Unable to read the CSS entry point [{$cssPath}].");
+        }
+
         if (str_contains(haystack: $contents, needle: self::TAILWIND_BLADE_SOURCE)) {
             return false;
         }
@@ -559,6 +580,13 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         $contents = file_get_contents(filename: $configPath);
+
+        // The file exists, so false means it could not be read. Say which file, rather than fail
+        // with a TypeError on the first string function that receives it.
+        if ($contents === false) {
+            throw new RuntimeException("Unable to read the published config [{$configPath}].");
+        }
+
         $featureMethods = [
             'login'                      => 'login',
             'registration'               => 'registration',

@@ -9,6 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Larastan at level 8** (`composer analyse`, `static-analysis.yml`), matching laranail/authkit.
+  `phpstan-baseline.neon` holds 6 entries, each named in `BaselineAdmissibilityTest`, which refuses
+  any finding that means the code cannot work as written; CI fails if the baseline grows past 6.
+- **Controllers that read the signed-in user now say it cannot be null.** A route mounted without
+  authentication middleware fails with a `LogicException` naming the route, rather than a
+  `TypeError` or a null-property warning inside AuthKit's services.
+- **A documentation guard** (`tests/Architecture/DocumentationStandardTest.php`): 26 pages, each
+  ending at the index footer once, linked from the README, with one H1; every env name the config
+  reads is documented and every documented `AUTHKIT_PRESET_*` name is read; every `--tag=` in the
+  docs is registered and every registered tag is documented.
 - Verified email-change browser confirmation, pending status, expiry, resend and cancellation, using AuthKit's backend with guard-aware links and translated feedback.
 - Integration tests for published views/routes and real authentication flows, including recovery codes, disabled features and multiple guards.
 - Browser two-factor challenge started, failed and completed events, with immutable account/guard metadata and no duplicate core account hooks.
@@ -115,6 +125,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Breaking for PHP 8.4 consumers: the PHP floor is now `^8.5`**, up from `^8.4.1 || ^8.5`. An
+  application still on PHP 8.4 can no longer install or update this package; stay on the previous
+  release until the host moves to PHP 8.5.
 - Require AuthKit `^0.1.3 || dev-main` for the verified email-change backend; Composer uses main until a compatible stable release is tagged.
 - Keep profile navigation, form actions and email-change redirects on the current guard's mount.
 - Run shared facade/config-key guards and two-request state isolation checks alongside real driver-contract and published-config tests.
@@ -179,6 +192,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The localization and getting-started pages told readers to publish
+  `laranail::authkit-preset-translations`, which was never registered, so the command published
+  nothing. The tag is `laranail::authkit-preset-lang`; `architecture.md`'s tag list said the same.
+- `testbench.yaml` named a service provider that does not exist (`Simtabi\Laranail\AuthPreset\AuthPresetServiceProvider`)
+  since the first commit. Nothing read it until Larastan, which boots the application from it; it now
+  lists the providers `tests/TestCase.php` registers, in the same order.
 - Publish the full `blade/` and `components/` view tree so application overrides match Laravel's lookup paths; include the companion mount file with published web routes.
 - Preserve text input and the full 21-character recovery-code format across factor-proof forms; remove the registration form's fixed password-length hint so it does not contradict configured validation.
 - Additional guard routes now resolve the most specific route-name prefix instead of matching the primary guard first.

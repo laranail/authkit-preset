@@ -6,7 +6,7 @@
 
 > Blade authentication scaffolding for AuthKit: published forms, browser routes and optional passkey and captcha setup.
 
-Requires PHP `^8.4.1 || ^8.5` and Laravel `^13.0`. This package is pre-1.0; review
+Requires PHP `^8.5` and Laravel `^13.0`. This package is pre-1.0; review
 [feature scope](docs/feature-scope.md) before choosing the flows to enable.
 
 ## Install

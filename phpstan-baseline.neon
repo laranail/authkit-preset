@@ -1,0 +1,37 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Trait Simtabi\\Laranail\\Enumerator\\Concerns\\HasTransitions requires using class to implement Simtabi\\Laranail\\Enumerator\\Contracts\\Stateful, but Simtabi\\Laranail\\AuthKit\\Preset\\Enums\\AuthenticationFeature does not\.$#'
+			identifier: class.missingImplements
+			count: 1
+			path: src/Enums/AuthenticationFeature.php
+
+		-
+			message: '#^Method Simtabi\\Laranail\\AuthKit\\Preset\\Providers\\PresetServiceProvider\:\:previousMissingNamedRouteResolver\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/Providers/PresetServiceProvider.php
+
+		-
+			message: '#^Method Simtabi\\Laranail\\AuthKit\\Preset\\Providers\\PresetServiceProvider\:\:routeNameCandidates\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/Providers/PresetServiceProvider.php
+
+		-
+			message: '#^Match arm comparison between Simtabi\\Laranail\\AuthKit\\Preset\\Enums\\FrontendStack\:\:Blade and Simtabi\\Laranail\\AuthKit\\Preset\\Enums\\FrontendStack\:\:Blade is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: src/Support/AuthPreset.php
+
+		-
+			message: '#^Method Simtabi\\Laranail\\AuthKit\\Preset\\Support\\AuthPreset\:\:view\(\) should return view\-string but returns string\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Support/AuthPreset.php
+
+		-
+			message: '#^Call to method Illuminate\\Contracts\\View\\Factory\:\:exists\(\) with ''laranail/authkit…'' will always evaluate to false\.$#'
+			identifier: method.impossibleType
+			count: 1
+			path: src/View/Components/OptionalSocialButtons.php
