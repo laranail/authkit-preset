@@ -41,7 +41,7 @@ function enrolInTwoFactor(User $user): void
 {
     $twoFactor = app(TwoFactorAuthentication::class);
     $setup = $twoFactor->begin($user);
-    $twoFactor->confirm($user, (new Google2FA)->getCurrentOtp($setup['secret']));
+    (void) $twoFactor->confirm($user, (new Google2FA)->getCurrentOtp($setup['secret']));
     cache()->flush();
 }
 

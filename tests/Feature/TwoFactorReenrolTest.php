@@ -39,7 +39,7 @@ beforeEach(function (): void {
 it('redirects instead of fataling when two-factor is already enabled', function (): void {
     $twoFactor = app(TwoFactorAuthentication::class);
     $setup = $twoFactor->begin($this->user);
-    $twoFactor->confirm($this->user, (new Google2FA)->getCurrentOtp($setup['secret']));
+    (void) $twoFactor->confirm($this->user, (new Google2FA)->getCurrentOtp($setup['secret']));
 
     expect($twoFactor->enabled($this->user->fresh()))->toBeTrue();
 

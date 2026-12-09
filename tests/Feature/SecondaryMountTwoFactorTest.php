@@ -45,7 +45,7 @@ beforeEach(function (): void {
     $this->admin = User::factory()->create(['password' => bcrypt(TestCredentials::password())]);
     $twoFactor = app(TwoFactorAuthentication::class);
     $this->secret = $twoFactor->begin($this->admin)['secret'];
-    $twoFactor->confirm($this->admin, (new Google2FA)->getCurrentOtp($this->secret));
+    (void) $twoFactor->confirm($this->admin, (new Google2FA)->getCurrentOtp($this->secret));
 });
 
 /** Signed in on the admin guard only, with the password freshly confirmed. */
