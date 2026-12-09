@@ -63,7 +63,7 @@ where a second claimant silently replaces the first:
 | Blade components | `<x-laranail-authkit-preset::…>` |
 | Translation namespace | `laranail/authkit-preset` |
 | Config key | `laranail.authkit-preset` |
-| Publish tags | `laranail::authkit-preset-{config,routes,views,translations}` |
+| Publish tags | `laranail::authkit-preset-{config,routes,views,lang}` |
 | Artisan command | `laranail::authkit-preset.install` |
 
 `tests/Feature/NamingConventionTest.php` asserts these against the **live registries** on a booted

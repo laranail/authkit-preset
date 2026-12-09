@@ -6,7 +6,7 @@ locale; publishing is optional unless you want to change messages or add another
 ## Publish the language files
 
 ```bash
-php artisan vendor:publish --tag=laranail::authkit-preset-translations
+php artisan vendor:publish --tag=laranail::authkit-preset-lang
 ```
 
 Edit `lang/vendor/laranail/authkit-preset/en/messages.php`. To add a locale, create a matching file such

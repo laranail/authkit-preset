@@ -55,7 +55,7 @@ published:
 
 ```bash
 php artisan vendor:publish --tag=laranail::authkit-preset-views
-php artisan vendor:publish --tag=laranail::authkit-preset-translations
+php artisan vendor:publish --tag=laranail::authkit-preset-lang
 ```
 
 A published guest form must keep its `@csrf` and, where bot protection is on, its `<x-captcha />`.

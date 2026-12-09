@@ -188,6 +188,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The localization and getting-started pages told readers to publish
+  `laranail::authkit-preset-translations`, which was never registered, so the command published
+  nothing. The tag is `laranail::authkit-preset-lang`; `architecture.md`'s tag list said the same.
 - `testbench.yaml` named a service provider that does not exist (`Simtabi\Laranail\AuthPreset\AuthPresetServiceProvider`)
   since the first commit. Nothing read it until Larastan, which boots the application from it; it now
   lists the providers `tests/TestCase.php` registers, in the same order.
