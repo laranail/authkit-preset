@@ -36,6 +36,8 @@ it('requests and completes a reset through the published forms with the real pas
 });
 
 it('uses the real configured password rules and renders their errors in the published form', function (): void {
+    // The application's own rules apply under authkit's `application` policy; its default is NIST's.
+    config(['laranail.authkit.passwords.policy' => 'application']);
     Illuminate\Validation\Rules\Password::defaults(fn () => Illuminate\Validation\Rules\Password::min(24));
     try {
         $form = $this->presetForm($this->get(route('register'))->assertOk()->getContent(), 'password_confirmation');

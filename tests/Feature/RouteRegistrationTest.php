@@ -39,7 +39,10 @@ it(description: 'throttles sensitive authentication submissions', closure: funct
 
         expect($route)->not->toBeNull();
 
-        expect($route->gatherMiddleware())->toContain('throttle:10,1');
+        // authkit keys its throttles (`throttle:10,1,authkit-register:`), so match the limit, not the string.
+        expect(collect($route->gatherMiddleware())->contains(
+            fn (mixed $middleware): bool => is_string($middleware) && ($middleware === 'throttle:10,1' || str_starts_with($middleware, 'throttle:10,1,')),
+        ))->toBeTrue();
     }
 });
 
