@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Added -- an acceptance suite for your application
 
 - `php artisan vendor:publish --tag=laranail::authkit-preset-tests` publishes
