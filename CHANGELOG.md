@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added -- an acceptance suite for your application
+
+- `php artisan vendor:publish --tag=laranail::authkit-preset-tests` publishes
+  `tests/Feature/AuthKit/AuthKitAcceptanceTest.php`, which drives the application's own sign-in,
+  sign-out, reset, registration and two-factor pages through their rendered forms. It checks that
+  sign-out refuses GET, that the reset form answers an unknown address as it answers a known one, and
+  that a password alone does not pass an enrolled second factor. Switched-off flows are skipped. The
+  package runs the same file against its workbench, with and without two-factor authentication.
+
 ### Added -- the password rules, the fields AuthKit asks for, and branding
 
 - The registration, reset and change-password forms show the password rules under the field, read

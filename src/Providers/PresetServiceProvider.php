@@ -54,6 +54,10 @@ class PresetServiceProvider extends PackageServiceProvider
             ->publish(
                 ['lang' => lang_path('vendor/laranail/authkit-preset')],
                 'laranail::authkit-preset-lang',
+            )
+            ->publish(
+                ['stubs/tests/Feature/AuthKit/AuthKitAcceptanceTest.php' => base_path('tests/Feature/AuthKit/AuthKitAcceptanceTest.php')],
+                'laranail::authkit-preset-tests',
             );
     }
 

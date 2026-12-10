@@ -110,7 +110,7 @@ it('documents only publish tags the provider registers, and every one it registe
         ServiceProvider::publishableGroups(),
         fn (string $tag): bool => str_starts_with($tag, 'laranail::authkit-preset-'),
     ));
-    expect($registered)->toHaveCount(4);
+    expect($registered)->toHaveCount(5);
 
     $documented = [];
     foreach ([...presetDocPages(), $root . '/README.md'] as $page) {
