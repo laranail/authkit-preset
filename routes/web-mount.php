@@ -197,6 +197,16 @@ Route::prefix($prefix)
         Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])
             ->name('password.confirm.store');
 
+        // Or with an emailed code, for an account with no password of its own. AuthKit's own
+        // limiters: its sending cooldown and daily cap, and its confirmation budget.
+        Route::post('/user/confirm-password/code', [Auth\ConfirmPasswordCodeController::class, 'send'])
+            ->middleware('throttle:laranail-authkit-one-time-code-send')
+            ->name('password.confirm.code');
+
+        Route::post('/user/confirm-password/code/verify', [Auth\ConfirmPasswordCodeController::class, 'store'])
+            ->middleware('throttle:laranail-authkit-password-confirmation')
+            ->name('password.confirm.code.store');
+
         Route::get('/user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])
             ->name('password.confirmation');
     });

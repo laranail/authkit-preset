@@ -30,6 +30,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   registration settings. The `laranail/authkit` constraint is raised to that release when it is
   tagged; until then this branch is tested against AuthKit's development branch.
 
+### Added -- confirm with an emailed code, and a closed registration
+
+- The confirm-password page offers an emailed code beside the password, for an account with no
+  password of its own: `POST /auth/user/confirm-password/code` sends it and
+  `POST /auth/user/confirm-password/code/verify` checks it, through AuthKit's
+  `PasswordConfirmationsInterface::confirmWithCode()`. See
+  [password updates](docs/password-updates.md#confirming-the-password).
+- The login page's register link and the register page's form follow AuthKit's
+  `RegistrationPolicyInterface`: with registration closed the link goes and the page says so.
+
 ### Changed -- the challenge signs in through AuthKit
 
 - Finishing the two-factor challenge signs in through AuthKit's `LoginUserInterface`, as every
