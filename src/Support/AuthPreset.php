@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
 use LogicException;
+use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
 
 class AuthPreset
@@ -173,6 +174,17 @@ class AuthPreset
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         return config(key: 'laranail.authkit-preset.redirects.after_logout', default: '/');
+    }
+
+    /**
+     * Where a browser whose session AuthKit has ended goes to sign in again: this mount's login page,
+     * or the after-logout page when the login feature is off and there is no login page to send it to.
+     */
+    public static function signInUrl(): string
+    {
+        return Features::enabled(Features::login())
+            ? route(self::routeNameForCurrentRoute('login'))
+            : self::afterLogoutRedirect();
     }
 
     /**

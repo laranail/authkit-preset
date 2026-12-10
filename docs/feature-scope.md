@@ -13,6 +13,7 @@ provided. It depends on the AuthKit core and delegates authentication to it.
 | REST API | Owned by the core; `--api` prepares Sanctum on the selected model. |
 | Social login | Optional social-login package; provider credentials and callbacks are owned there. |
 | Bot protection | Optional captcha integration on supported guest forms. |
+| Session lock and devices | A lock page (password or emailed code) for AuthKit's idle and on-request lock, and a devices page to sign out one browser or several. The list needs the `database` session driver. See [sessions](sessions.md). |
 | Account deletion, lockout, password history | Not supplied by the preset. |
 | Magic links | Deferred from 1.0. |
 

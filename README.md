@@ -96,7 +96,7 @@ The documentation lives in this repository under [`docs/`](docs/).
 
 - [Login](docs/login.md) · [Registration](docs/registration.md) · [Logout](docs/logout.md)
 - [Password reset](docs/password-reset.md) · [Password updates](docs/password-updates.md)
-- [Profile management](docs/profile-management.md) · [Email verification](docs/email-verification.md)
+- [Profile management](docs/profile-management.md) · [Email verification](docs/email-verification.md) · [Session lock and devices](docs/sessions.md)
 - [Social login](docs/social-login.md) · [Passkeys](docs/passkeys.md) · [Two-factor authentication](https://github.com/laranail/authkit/blob/main/docs/two-factor-authentication.md) · [API routes](docs/api-routes.md)
 - [Bot protection](docs/bot-protection.md)
 
