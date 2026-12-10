@@ -20,7 +20,7 @@
     ],
     "require": {
         "php": "^8.5",
-        "laranail/authkit": "^0.2",
+        "laranail/authkit": "^0.2.2",
         "laranail/captcha": "^0.1",
         "laranail/console": "^0.1.9",
         "laranail/enumerator": "^0.1",

@@ -19,8 +19,9 @@ Local tests use SQLite. GitHub Actions runs the suite on PHP 8.5 with both the l
 newest dependencies Composer allows, and also checks MySQL, MariaDB and PostgreSQL on PHP 8.5.
 A PHP 8.6 nightly leg runs for information only: its failures do not fail the workflow. Coverage
 is disabled and server-database suites run sequentially. No local database server installation is
-required. `composer test` currently enables parallel mode; use the explicit command above to
-reproduce the CI invocation.
+required. `composer test` runs the suite serially, as CI does. Do not add `--parallel`: several
+tests publish views and routes into the shared testbench skeleton, and measured 2026-12-10, 11 of
+176 fail when run in parallel and all pass serially.
 
 ## Package guard coverage
 

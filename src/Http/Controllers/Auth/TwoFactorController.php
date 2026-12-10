@@ -9,10 +9,12 @@ use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use BaconQrCode\Renderer\ImageRenderer;
+use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Illuminate\Validation\ValidationException;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
 use Simtabi\Laranail\AuthKit\Contracts\TwoFactorAuthenticationInterface;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
 
@@ -93,7 +95,7 @@ final class TwoFactorController
 
     public function challenge(Request $request): View|RedirectResponse
     {
-        $pending = $request->session()->get('authkit.two_factor_pending');
+        $pending = $request->session()->get(AuthKit::TWO_FACTOR_PENDING);
 
         if (! is_array($pending)) {
             return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'));
@@ -102,10 +104,10 @@ final class TwoFactorController
         return view(AuthPreset::view('two-factor-challenge'));
     }
 
-    public function verifyChallenge(Request $request, TwoFactorAuthenticationInterface $twoFactor): RedirectResponse
+    public function verifyChallenge(Request $request, TwoFactorAuthenticationInterface $twoFactor, LoginUserInterface $login): RedirectResponse
     {
         $request->validate(['code' => ['required', 'string', 'min:6', 'max:21']]);
-        $pending = $request->session()->get('authkit.two_factor_pending');
+        $pending = $request->session()->get(AuthKit::TWO_FACTOR_PENDING);
 
         if (! is_array($pending) || ! isset($pending['guard'], $pending['user_id'])) {
             return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'));
@@ -122,9 +124,11 @@ final class TwoFactorController
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
         }
 
-        $guard->login($user, (bool) ($pending['remember'] ?? false));
-        $request->session()->forget('authkit.two_factor_pending');
-        $request->session()->regenerate();
+        // The pending sign-in is spent before the login, so a refusal there cannot be retried with
+        // the same code. AuthKit's LoginUser signs in the way every other path does: it refuses a
+        // disabled account, regenerates the session and dispatches SessionAuthenticated.
+        $request->session()->forget(AuthKit::TWO_FACTOR_PENDING);
+        $login->execute($user, (string) $pending['guard'], (bool) ($pending['remember'] ?? false));
         $request->session()->put('authkit.two_factor_verified', true);
         $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pending['guard']));
 

@@ -7,6 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed -- the challenge signs in through AuthKit
+
+- Finishing the two-factor challenge signs in through AuthKit's `LoginUserInterface`, as every
+  other sign-in does, rather than calling the guard directly. A disabled account (AuthKit's
+  `AccountStatusInterface`) is refused there with `403`, and listeners hear AuthKit's
+  `SessionAuthenticated`. The pending sign-in is spent first, so a refusal cannot be retried with
+  the same code.
+- The pending sign-in is read and written under `AuthKit::TWO_FACTOR_PENDING`, the key
+  authkit-social-login uses, instead of a literal copy of it.
+- `laranail/authkit` is required at `^0.2.2`, the first release with that constant.
+
 ## [0.2.0] - 2026-12-10
 
 ### Changed -- requires laranail/console 0.1.9
