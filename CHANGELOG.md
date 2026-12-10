@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-10
+
 ### Added -- a lock page, and signing out one device
 
 - A lock page for AuthKit's session lock. A browser AuthKit has locked, idle past
