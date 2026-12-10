@@ -1,3 +1,5 @@
+@inject('registrationPolicy', \Simtabi\Laranail\AuthKit\Contracts\RegistrationPolicyInterface::class)
+
 <x-laranail-authkit-preset::layout title="Register">
     <div class="text-center mb-8">
         <h2 class="text-2xl font-bold tracking-tight text-gray-900">{{ __('laranail/authkit-preset::messages.register.title') }}</h2>
@@ -13,6 +15,14 @@
 
     <x-laranail-authkit-preset::social-buttons />
 
+    {{--
+        AuthKit's registration policy decides, not only Fortify's feature list: with the form closed
+        every submission is refused, so the page says so instead. Provider sign-up has its own
+        setting, so the buttons above stay.
+    --}}
+    @if (! $registrationPolicy->allows(\Simtabi\Laranail\AuthKit\Enums\RegistrationPath::Password))
+        <p class="text-center text-sm text-gray-600" role="status">{{ __('laranail/authkit-preset::messages.registration_closed') }}</p>
+    @else
     <form method="POST" action="{{ route('register.store') }}" class="space-y-6">
         @csrf
 
@@ -98,4 +108,5 @@
             </button>
         </div>
     </form>
+    @endif
 </x-laranail-authkit-preset::layout>
