@@ -49,7 +49,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the same code.
 - The pending sign-in is read and written under `AuthKit::TWO_FACTOR_PENDING`, the key
   authkit-social-login uses, instead of a literal copy of it.
-- `laranail/authkit` is required at `^0.2.2`, the first release with that constant.
+- `laranail/authkit` is required at `^0.3`. The constant first shipped in 0.2.2; 0.3 adds the
+  registration policy and the emailed-code confirmation the pages above use.
 
 ## [0.2.0] - 2026-12-10
 
