@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+### Changed -- requires laranail/console 0.1.9
+
+- `laranail/console` is now `^0.1.9`, the first release whose `Prompter` docblocks list
+  multiselect's `info` parameter. The installer passes it, so its scoped
+  `@phpstan-ignore argument.unknown` is gone; under console 0.1.8 static analysis rejects the call.
+
 ### Changed -- BREAKING: requires AuthKit 0.2
 
 - `laranail/authkit` is required at `^0.2`, the first release with `TwoFactorAuthenticationInterface` and
@@ -288,5 +296,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
   route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
-[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/laranail/authkit-preset/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/laranail/authkit-preset/releases/tag/v0.1.0
