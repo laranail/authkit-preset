@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Providers;
 
+use LogicException;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Fortify;
 use Illuminate\Routing\Router;
@@ -226,9 +227,21 @@ class PresetServiceProvider extends PackageServiceProvider
     {
         $this->loadViewsFrom($this->packagePath('resources/views'), self::VIEW_NAMESPACE);
 
-        $this->app['view']->addNamespace(
+        $views = $this->app->make('view');
+        $finder = $views->getFinder();
+
+        // ViewFinderInterface does not declare getHints(); Laravel's FileViewFinder does, and so
+        // must any finder an application swaps in, or the alias below has no paths to copy.
+        if (! method_exists($finder, 'getHints')) {
+            throw new LogicException(sprintf(
+                'laranail/authkit-preset needs a view finder that exposes getHints(); [%s] does not.',
+                $finder::class,
+            ));
+        }
+
+        $views->addNamespace(
             self::COMPONENT_NAMESPACE,
-            $this->app['view']->getFinder()->getHints()[self::VIEW_NAMESPACE] ?? [],
+            $finder->getHints()[self::VIEW_NAMESPACE] ?? [],
         );
     }
 

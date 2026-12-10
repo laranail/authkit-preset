@@ -11,6 +11,7 @@ return [
     'config'               => 'Publish AuthKit and preset configuration and apply the selected features.',
     'tailwind'             => 'Add the package view source to resources/css/app.css.',
     'passkeys'             => 'Add @laravel/passkeys to package.json and install the JavaScript client.',
+    'lockout_migration'    => 'Publish the account lockout migration.',
     'two_factor_migration' => 'Publish the two-factor authentication migration.',
     'sanctum_migration'    => 'Publish the Sanctum token migration.',
     'passkey_migration'    => 'Publish the passkeys migration.',

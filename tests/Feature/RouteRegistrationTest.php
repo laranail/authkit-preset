@@ -39,7 +39,20 @@ it(description: 'throttles sensitive authentication submissions', closure: funct
 
         expect($route)->not->toBeNull();
 
-        expect($route->gatherMiddleware())->toContain('throttle:10,1');
+        // The web routes carry `throttle:10,1`. authkit's API routes carry a keyed form of it, or,
+        // from the release that made them configurable, a named `laranail-authkit-*` limiter it
+        // registers -- so accept either, and require the named one to exist.
+        $throttle = collect($route->gatherMiddleware())->first(
+            fn (mixed $middleware): bool => is_string($middleware) && ($middleware === 'throttle:10,1'
+                || str_starts_with($middleware, 'throttle:10,1,')
+                || str_starts_with($middleware, 'throttle:laranail-authkit-')),
+        );
+
+        expect($throttle)->not->toBeNull();
+
+        if (str_starts_with((string) $throttle, 'throttle:laranail-authkit-')) {
+            expect(app(Illuminate\Cache\RateLimiter::class)->limiter(substr((string) $throttle, strlen('throttle:'))))->not->toBeNull();
+        }
     }
 });
 

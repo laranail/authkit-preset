@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\AuthKit\Preset\Commands;
 
 use ReflectionClass;
+use RuntimeException;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 use Simtabi\Laranail\Package\Tools\Package;
@@ -134,6 +135,13 @@ class InstallCommand extends PackageToolsInstallCommand
             $this->installPasskeyFrontend();
         }
 
+        // laranail/authkit turns account lockout on by default and fails sign-in closed without its
+        // table, so every install publishes it, whichever features were chosen.
+        if ($this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.lockout_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-lockout-migrations', name: 'create_authkit_account_lockouts_table')) {
+            $this->newLine();
+            $this->info(string: 'Account lockout migration published. Run `php artisan migrate` to create the authkit_account_lockouts table.');
+        }
+
         if ($wantsTwoFactorAuthentication && $this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.two_factor_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-two-factor-migrations', name: 'add_two_factor_authentication_to_users_table')) {
             $this->newLine();
             $this->info(string: 'Two-factor authentication migration published. Run `php artisan migrate` to add the two_factor_method and TOTP fields.');
@@ -162,7 +170,7 @@ class InstallCommand extends PackageToolsInstallCommand
             $this->info(string: "Authentication model configured: {$authModel}.");
         }
 
-        if (($wantsApi || $wantsPasskeys) && ! $dryRun && ! $this->isStepSkipped('migrations')) {
+        if (! $dryRun && ! $this->isStepSkipped('migrations')) {
             $this->line(string: 'Migrations were published to the application database/migrations directory. If this model belongs to a module, move the migrations to that module only if its module system owns migration loading.');
         }
 
@@ -234,18 +242,36 @@ class InstallCommand extends PackageToolsInstallCommand
                 static fn (string $feature): bool => $feature !== 'two-factor-authentication',
             )),
             scroll: count(value: $authenticationFeatures),
-            // into seems not to be supported by prompter
-            // info: static fn (string $feature): ?string => $featureDescriptions[$feature] ?? null,
+            // The prompter forwards every argument to Laravel Prompts, whose multiselect has taken
+            // `info` since 0.3.18 (console's floor): the highlighted feature's description shows
+            // under the list. Prompts' non-interactive fallback does not render it. laranail/console's
+            // @method for multiselect omits the parameter; the installer test drives the real prompter.
+            // @phpstan-ignore argument.unknown
+            info: static fn (string $feature): string => $featureDescriptions[$feature] ?? '',
             hint: 'Most features are selected by default. Two-factor authentication requires deliberate opt-in.',
         )->getResult();
 
         return array_values(array: array_unique(array: array_merge($features, $explicit)));
     }
 
-    /** @return array<string, string> */
+    /**
+     * Each feature's label, keyed by its value.
+     *
+     * Built from the cases rather than through the enumerator's `labels()`, which types its keys
+     * `int|string` because it also serves int-backed and pure enums. Every case here is
+     * string-backed, so the keys are strings, as `featureDescriptions()` below already relies on.
+     *
+     * @return array<string, string>
+     */
     private function authenticationFeatures(): array
     {
-        return AuthenticationFeature::labels();
+        $labels = [];
+
+        foreach (AuthenticationFeature::cases() as $feature) {
+            $labels[$feature->value] = $feature->label();
+        }
+
+        return $labels;
     }
 
     /** @return array<string, string> */
@@ -468,6 +494,12 @@ class InstallCommand extends PackageToolsInstallCommand
 
         $contents = file_get_contents(filename: $cssPath);
 
+        // The file exists, so false means it could not be read. Say which file, rather than fail
+        // with a TypeError on the first string function that receives it.
+        if ($contents === false) {
+            throw new RuntimeException("Unable to read the CSS entry point [{$cssPath}].");
+        }
+
         if (str_contains(haystack: $contents, needle: self::TAILWIND_BLADE_SOURCE)) {
             return false;
         }
@@ -559,6 +591,13 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         $contents = file_get_contents(filename: $configPath);
+
+        // The file exists, so false means it could not be read. Say which file, rather than fail
+        // with a TypeError on the first string function that receives it.
+        if ($contents === false) {
+            throw new RuntimeException("Unable to read the published config [{$configPath}].");
+        }
+
         $featureMethods = [
             'login'                      => 'login',
             'registration'               => 'registration',

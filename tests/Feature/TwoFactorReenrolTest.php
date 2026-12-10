@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use Workbench\App\Models\User;
 use PragmaRX\Google2FA\Google2FA;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Simtabi\Laranail\AuthKit\Services\TwoFactorAuthentication;
 
 trait TwoFactorReenrolEnvironment
@@ -25,9 +23,7 @@ trait TwoFactorReenrolEnvironment
 uses(TwoFactorReenrolEnvironment::class);
 
 beforeEach(function (): void {
-    Schema::table('users', function (Blueprint $table): void {
-        $table->string('two_factor_method')->default('none');
-    });
+    ensureTwoFactorMethodColumn();
 
     $this->user = User::factory()->create();
 });
@@ -39,7 +35,7 @@ beforeEach(function (): void {
 it('redirects instead of fataling when two-factor is already enabled', function (): void {
     $twoFactor = app(TwoFactorAuthentication::class);
     $setup = $twoFactor->begin($this->user);
-    $twoFactor->confirm($this->user, (new Google2FA)->getCurrentOtp($setup['secret']));
+    (void) $twoFactor->confirm($this->user, (new Google2FA)->getCurrentOtp($setup['secret']));
 
     expect($twoFactor->enabled($this->user->fresh()))->toBeTrue();
 

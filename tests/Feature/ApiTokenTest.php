@@ -43,7 +43,9 @@ it(description: 'returns 422 on API login with wrong credentials', closure: func
 });
 
 it(description: 'returns a token on API registration', closure: function (): void {
-    $password = Str::password(length: 12);
+    // 16 characters: authkit's NIST default refuses fewer than 15 while a password can be the
+    // only factor.
+    $password = Str::password(length: 16);
 
     $response = $this->postJson(uri: route(name: 'api.register'), data: [
         'name'                  => 'Ada Lovelace',

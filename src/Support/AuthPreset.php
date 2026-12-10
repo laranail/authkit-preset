@@ -49,6 +49,7 @@ class AuthPreset
         return config(key: 'laranail.authkit-preset.prefix.web', default: 'auth');
     }
 
+    /** @return array<int, string> */
     public static function webMiddleware(): array
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
@@ -174,6 +175,11 @@ class AuthPreset
         return config(key: 'laranail.authkit-preset.redirects.after_logout', default: '/');
     }
 
+    /**
+     * The view name for one of this package's pages, on the configured stack.
+     *
+     * @return view-string
+     */
     public static function view(string $page): string
     {
         return match (self::stack()) {

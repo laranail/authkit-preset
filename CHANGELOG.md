@@ -7,8 +7,42 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed -- BREAKING: requires AuthKit 0.2
+
+- `laranail/authkit` is required at `^0.2`, the first release with `TwoFactorAuthenticationInterface` and
+  the decorator seams the browser flows now resolve. It replaces `^0.1.3 || dev-main`: `dev-main` was
+  there until a stable tag carried the email-change backend, which v0.1.3 did, and `dev-main` still
+  satisfies `^0.2` through its `0.2.x-dev` alias.
+
+### Changed -- the browser flows go through an application's AuthKit decorators
+
+- The login, two-factor, profile and email-change controllers ask for AuthKit's
+  `TwoFactorAuthenticationInterface` and `EmailChangeInterface` instead of the classes, so a
+  decorator an application registers with `$app->extend()` sees these flows too.
+  `tests/Architecture/AuthKitSeamsTest.php` fails on any controller that types an AuthKit service
+  class. This needs the AuthKit release that adds those interfaces; the `laranail/authkit`
+  constraint is raised to it when that release is tagged.
+
 ### Added
 
+- **The installer publishes AuthKit's account lockout migration on every install**, whichever
+  features are chosen. AuthKit turns account lockout on by default and fails sign-in closed without
+  its table. It is published once: a re-run skips it, as it does the other migrations. An AuthKit
+  that hands the migrator its own migrations creates the table from `php artisan migrate` anyway;
+  the published copy keeps the shipped file name, so the two never both run.
+- **Tests no longer add `two_factor_method` when AuthKit's schema already has it**, so the suite
+  passes against an AuthKit whose migrations create the column as well as one whose do not.
+
+- **Larastan at level 8** (`composer analyse`, `static-analysis.yml`), matching laranail/authkit.
+  `phpstan-baseline.neon` holds 6 entries, each named in `BaselineAdmissibilityTest`, which refuses
+  any finding that means the code cannot work as written; CI fails if the baseline grows past 6.
+- **Controllers that read the signed-in user now say it cannot be null.** A route mounted without
+  authentication middleware fails with a `LogicException` naming the route, rather than a
+  `TypeError` or a null-property warning inside AuthKit's services.
+- **A documentation guard** (`tests/Architecture/DocumentationStandardTest.php`): 26 pages, each
+  ending at the index footer once, linked from the README, with one H1; every env name the config
+  reads is documented and every documented `AUTHKIT_PRESET_*` name is read; every `--tag=` in the
+  docs is registered and every registered tag is documented.
 - Verified email-change browser confirmation, pending status, expiry, resend and cancellation, using AuthKit's backend with guard-aware links and translated feedback.
 - Integration tests for published views/routes and real authentication flows, including recovery codes, disabled features and multiple guards.
 - Browser two-factor challenge started, failed and completed events, with immutable account/guard metadata and no duplicate core account hooks.
@@ -115,6 +149,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Breaking for PHP 8.4 consumers: the PHP floor is now `^8.5`**, up from `^8.4.1 || ^8.5`. An
+  application still on PHP 8.4 can no longer install or update this package; stay on the previous
+  release until the host moves to PHP 8.5.
 - Require AuthKit `^0.1.3 || dev-main` for the verified email-change backend; Composer uses main until a compatible stable release is tagged.
 - Keep profile navigation, form actions and email-change redirects on the current guard's mount.
 - Run shared facade/config-key guards and two-request state isolation checks alongside real driver-contract and published-config tests.
@@ -179,6 +216,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The installer's feature prompt shows the highlighted feature's description. The descriptions
+  were built and then dropped, on a comment saying the prompter could not show them; it forwards
+  `info` to Laravel Prompts, which has supported it since 0.3.18.
+
+- **Two-factor pages on a second guard's mount return to that mount.** Enabling, re-submitting
+  enrolment or disabling two-factor on, say, `admin/auth` redirected to the primary mount's
+  two-factor page, and signing in there sent an enrolled account to the primary mount's challenge
+  (the JSON `challenge_url` too). `TwoFactorController` and `LoginController` now name the current
+  mount's routes.
+
+- The localization and getting-started pages told readers to publish
+  `laranail::authkit-preset-translations`, which was never registered, so the command published
+  nothing. The tag is `laranail::authkit-preset-lang`; `architecture.md`'s tag list said the same.
+- `testbench.yaml` named a service provider that does not exist (`Simtabi\Laranail\AuthPreset\AuthPresetServiceProvider`)
+  since the first commit. Nothing read it until Larastan, which boots the application from it; it now
+  lists the providers `tests/TestCase.php` registers, in the same order.
 - Publish the full `blade/` and `components/` view tree so application overrides match Laravel's lookup paths; include the companion mount file with published web routes.
 - Preserve text input and the full 21-character recovery-code format across factor-proof forms; remove the registration form's fixed password-length hint so it does not contradict configured validation.
 - Additional guard routes now resolve the most specific route-name prefix instead of matching the primary guard first.

@@ -8,8 +8,6 @@ afterEach(fn () => $this->removePublishedPresetViews());
 
 use Workbench\App\Models\User;
 use PragmaRX\Google2FA\Google2FA;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Simtabi\Laranail\AuthKit\Services\TwoFactorAuthentication;
 
 trait RecoveryCodeEnvironment
@@ -25,9 +23,7 @@ trait RecoveryCodeEnvironment
 uses(RecoveryCodeEnvironment::class);
 
 beforeEach(function (): void {
-    Schema::table('users', function (Blueprint $table): void {
-        $table->string('two_factor_method')->default('none');
-    });
+    ensureTwoFactorMethodColumn();
 
     $this->user = User::factory()->create();
     $this->twoFactor = app(TwoFactorAuthentication::class);

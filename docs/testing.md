@@ -15,10 +15,12 @@ Test published route/view changes using their configured prefixes and guard. Whe
 
 ## CI and local databases
 
-Local tests use SQLite. GitHub Actions also checks MySQL, MariaDB and PostgreSQL on PHP 8.5,
-alongside PHP/dependency combinations. Coverage is disabled and server-database suites run
-sequentially. No local database server installation is required. `composer test` currently enables
-parallel mode; use the explicit command above to reproduce the CI invocation.
+Local tests use SQLite. GitHub Actions runs the suite on PHP 8.5 with both the lowest and the
+newest dependencies Composer allows, and also checks MySQL, MariaDB and PostgreSQL on PHP 8.5.
+A PHP 8.6 nightly leg runs for information only: its failures do not fail the workflow. Coverage
+is disabled and server-database suites run sequentially. No local database server installation is
+required. `composer test` currently enables parallel mode; use the explicit command above to
+reproduce the CI invocation.
 
 ## Package guard coverage
 

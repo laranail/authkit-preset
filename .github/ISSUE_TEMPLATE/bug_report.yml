@@ -16,7 +16,7 @@ body:
     id: env
     attributes:
       label: PHP / Laravel version
-      placeholder: e.g. PHP 8.4, Laravel 13.2
+      placeholder: e.g. PHP 8.5, Laravel 13.2
     validations:
       required: true
   - type: textarea

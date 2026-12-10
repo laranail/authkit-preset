@@ -6,7 +6,7 @@
 
 > Blade authentication scaffolding for AuthKit: published forms, browser routes and optional passkey and captcha setup.
 
-Requires PHP `^8.4.1 || ^8.5` and Laravel `^13.0`. This package is pre-1.0; review
+Requires PHP `^8.5` and Laravel `^13.0`. This package is pre-1.0; review
 [feature scope](docs/feature-scope.md) before choosing the flows to enable.
 
 ## Install
@@ -36,15 +36,16 @@ composer require laranail/authkit-preset
 php artisan laranail::authkit-preset.install
 ```
 
-See [installation](docs/installation.md) for the full walkthrough. The verified email-change forms
-require AuthKit `^0.1.3` or `dev-main`; until a stable tag includes that backend, Composer uses
-`dev-main`. See [profile management](docs/profile-management.md).
+See [installation](docs/installation.md) for the full walkthrough. The preset requires AuthKit
+`^0.2`, the release whose decorator seams and two-factor contract its browser flows resolve. See
+[profile management](docs/profile-management.md).
 
 ## Quick start guide and usage
 
 ### Getting started
 
-1. Run the migrations the installer published for your selected features:
+1. Run the migrations the installer published: the account lockout table, which AuthKit's lockout
+   needs because it is on by default, and those for your selected features:
 
    ```bash
    php artisan migrate

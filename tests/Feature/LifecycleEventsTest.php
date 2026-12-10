@@ -5,8 +5,6 @@ declare(strict_types=1);
 use Workbench\App\Models\User;
 use PragmaRX\Google2FA\Google2FA;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Simtabi\Laranail\AuthKit\Preset\Events;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 use Simtabi\Laranail\AuthKit\Services\TwoFactorAuthentication;
@@ -24,7 +22,7 @@ trait LifecycleChallengeEnvironment
 uses(LifecycleChallengeEnvironment::class);
 
 it('reports pending, refused and completed browser challenges without codes', function (): void {
-    Schema::table('users', fn (Blueprint $table) => $table->string('two_factor_method')->default('none'));
+    ensureTwoFactorMethodColumn();
     $password = TestCredentials::password('login');
     $user = User::factory()->create(['password' => $password]);
     $factor = app(TwoFactorAuthentication::class);

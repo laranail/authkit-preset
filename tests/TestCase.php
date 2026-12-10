@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use Workbench\App\Models\User;
+use Illuminate\Support\Facades\Http;
 use Laravel\Fortify\FortifyServiceProvider;
 use Laravel\Sanctum\SanctumServiceProvider;
 use Simtabi\Laranail\AuthKit\Preset\Features;
@@ -15,6 +16,18 @@ use Simtabi\Laranail\AuthKit\Preset\Providers\PresetServiceProvider;
 
 abstract class TestCase extends OrchestraTestCase
 {
+    /**
+     * authkit checks new passwords against Have I Been Pwned by default. Answer its range API here,
+     * found in nothing, so no test reaches the network; it fails open anyway, which is how a missing
+     * fake would go unnoticed.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Http::fake(['api.pwnedpasswords.com/range/*' => Http::response('', 200)]);
+    }
+
     protected function getPackageProviders($app): array
     {
         return [
@@ -67,6 +80,8 @@ abstract class TestCase extends OrchestraTestCase
             dirname(__DIR__) . '/vendor/orchestra/testbench-core/laravel/migrations',
             dirname(__DIR__) . '/vendor/laravel/fortify/database/migrations',
             dirname(__DIR__) . '/vendor/laranail/authkit/database/migrations/passkeys',
+            // authkit turns account lockout on by default, and every sign-in reads this table.
+            dirname(__DIR__) . '/vendor/laranail/authkit/database/migrations/lockout',
             dirname(__DIR__) . '/vendor/laravel/sanctum/database/migrations',
         ]);
     }

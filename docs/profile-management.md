@@ -31,8 +31,8 @@ feature remains separate; disabling that feature does not disable proof of a new
 ## Backend and mail setup
 
 This flow requires the verified-email-change backend merged in
-[AuthKit #98](https://github.com/laranail/authkit/pull/98). The dependency accepts AuthKit `^0.1.3`
-or `dev-main`; until the next stable tag includes it, Composer resolves `dev-main`.
+[AuthKit #98](https://github.com/laranail/authkit/pull/98). The preset requires AuthKit `^0.2`,
+which carries it.
 Configure Laravel mail delivery and a persistent shared cache, as described in the
 [core profile guide](https://github.com/laranail/authkit/blob/main/docs/profile-management.md).
 No application migration is needed for pending email changes.
