@@ -21,7 +21,7 @@ function presetDocPages(): array
     // assertion below pass having inspected nothing, and a page added without its README link
     // or footer should be a deliberate edit to this number. No page sits in a subdirectory today;
     // one that does would need the `../../` footer and a second glob here.
-    expect($pages)->toHaveCount(26)
+    expect($pages)->toHaveCount(27)
         ->and(glob(dirname(__DIR__, 2) . '/docs/*/*.md'))->toBe([]);
 
     return $pages;

@@ -7,6 +7,7 @@ The preset supplies authentication routes, not application authorization. Use HT
 - `AUTHKIT_PRESET_GUARD` must identify the intended user provider; verify the provider/model relationship before enabling registration, session login, or profile changes.
 - Guest web login, registration, and password-reset submissions have `throttle:10,1`; verification actions use `throttle:6,1`; the API group defaults to `throttle:60,1`. Auth Kit adds a separate credential limiter for login.
 - `Features::botProtection()` validates CAPTCHA server-side on guest web submissions, but not API routes. See [bot protection](bot-protection.md).
+- Signed-in pages follow AuthKit's session lock and absolute lifetime: a locked browser must unlock before going on, and an ended one is signed out. Signing a device out needs a fresh password confirmation and cycles the remember-me token. See [sessions](sessions.md).
 - Successful web login regenerates the session; web logout invalidates it and regenerates the CSRF token. Password resets and updates revoke personal tokens when the model supports them.
 - When using the optional social package, treat provider credentials and linked-account records as sensitive. Follow its verified-email linking rules in the [social login guide](https://github.com/laranail/authkit-social-login/blob/main/docs/social-login.md).
 

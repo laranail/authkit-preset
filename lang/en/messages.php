@@ -137,11 +137,42 @@ return [
         'created'    => 'Passkey registered successfully.',
     ],
 
+    'session_lock' => [
+        'title'       => 'This session is locked',
+        'intro'       => 'You are still signed in. Enter your password to carry on where you left off.',
+        'password'    => 'Password',
+        'submit'      => 'Unlock',
+        'code_title'  => 'No password, or not to hand?',
+        'code_intro'  => 'We can email a code to your address instead.',
+        'send_code'   => 'Email me a code',
+        'code_sent'   => 'We sent a code to :destination.',
+        'code'        => 'Code',
+        'submit_code' => 'Unlock with code',
+        'sign_out'    => 'Sign out instead',
+    ],
+
+    'devices' => [
+        'title'             => 'Signed-in devices',
+        'intro'             => 'The browsers signed in to your account. Sign out any you do not recognise.',
+        'unsupported'       => 'Signed-in devices can only be listed when sessions are stored in the database.',
+        'this_device'       => 'This device',
+        'last_active'       => 'Last active :time',
+        'unknown_browser'   => 'Unknown browser',
+        'unknown_address'   => 'Unknown address',
+        'select'            => 'Select this device',
+        'sign_out'          => 'Sign out',
+        'sign_out_selected' => 'Sign out the selected devices',
+        'only_this'         => 'No other device is signed in.',
+        'signed_out'        => '{0} Nothing was signed out: that device had already signed out.|{1} Signed out 1 device.|[2,*] Signed out :count devices.',
+    ],
+
     'dashboard' => [
         'title'    => 'Dashboard',
         'welcome'  => 'Welcome back, :name.',
         'profile'  => 'Profile',
         'passkeys' => 'Passkeys',
+        'devices'  => 'Devices',
+        'lock'     => 'Lock',
         'logout'   => 'Sign out',
     ],
 

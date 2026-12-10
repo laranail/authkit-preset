@@ -7,6 +7,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added -- a lock page, and signing out one device
+
+- A lock page for AuthKit's session lock. A browser AuthKit has locked, idle past
+  `AUTHKIT_SESSIONS_IDLE_LOCK_MINUTES` or locked from the new **Lock** menu item, goes there and
+  comes back to the page it asked for once the password unlocks it. An account with no password of
+  its own unlocks with an emailed code. A wrong password counts toward sign-in lockout and a wrong
+  code against the code budget, as on AuthKit's API.
+- A devices page (`user-sessions.index`): the browsers signed in to the account, with a **Sign out**
+  button for each and checkboxes to sign out several at once. It is behind a fresh password
+  confirmation, names each browser by an opaque handle rather than its session id, never offers
+  this browser, and cycles the remember-me token so a signed-out browser cannot sign straight back
+  in. It needs the `database` session driver and says so otherwise. See [sessions](docs/sessions.md).
+
+### Changed -- the account pages follow AuthKit's lock and lifetime
+
+- The dashboard, password, profile, passkey and two-factor pages now ask AuthKit whether the browser
+  is locked or ended (`RequireUnlockedSession`). Until now only AuthKit's API did, so an idle lock or
+  absolute lifetime set in AuthKit never reached a browser. Both settings are off by default, so an
+  application that set neither sees no change. A published route file keeps its old copy until it
+  is published again.
+- The sign-in page shows a status message, such as why a session ended.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added -- an acceptance suite for your application

@@ -26,6 +26,7 @@ use Laravel\Passkeys\Http\Controllers\PasskeyConfirmationController;
 use Laravel\Passkeys\Http\Controllers\PasskeyRegistrationController;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ValidateCaptcha;
 use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RequireUnlockedSession;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth\TwoFactorController;
 use Laravel\Fortify\Http\Controllers\VerifyEmailController as FortifyVerifyEmailController;
 use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController as FortifyEmailVerificationNotificationController;
@@ -33,7 +34,7 @@ use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController as 
 // The landing page sits outside the prefix, at a bare /dashboard, so it can only belong to one
 // mount: a second population registering it again would claim the same URI behind its own guard
 // and take the page away from the first. Additional populations land on their own prefixed page.
-Route::middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard])
+Route::middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class])
     ->get($isPrimaryMount ? '/dashboard' : $prefix . '/dashboard', fn () => view(AuthPreset::view('dashboard'), ['user' => request()->user()]))
     ->name('dashboard');
 
@@ -89,7 +90,7 @@ if (Features::enabled(Features::logout())) {
 
 if (Features::enabled(Features::updatePasswords())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class])
         ->group(function (): void {
             Route::get('/user/password', [Auth\UpdatePasswordController::class, 'create'])
                 ->name('user-password.edit');
@@ -101,7 +102,7 @@ if (Features::enabled(Features::updatePasswords())) {
 
 if (Features::enabled(Features::updateProfileInformation())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class])
         ->group(function (): void {
             Route::get('/user/profile-information', [Auth\UpdateProfileInformationController::class, 'create'])
                 ->name('user-profile-information.edit');
@@ -121,7 +122,7 @@ if (Features::enabled(Features::updateProfileInformation())) {
 
 if (Features::enabled(Features::twoFactorAuthentication())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, 'password.confirm'])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, 'password.confirm'])
         ->group(function (): void {
             Route::get('/user/two-factor', [TwoFactorController::class, 'index'])->name('user-two-factor.index');
             Route::post('/user/two-factor', [TwoFactorController::class, 'begin'])->name('user-two-factor.begin');
@@ -133,7 +134,7 @@ if (Features::enabled(Features::twoFactorAuthentication())) {
 
 if (Features::enabled(Features::passkeys())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class])
         ->group(function (): void {
             Route::get('/user/passkeys', [Auth\PasskeysController::class, 'index'])
                 ->name('user-passkeys.index');
@@ -211,6 +212,40 @@ Route::prefix($prefix)
             ->name('password.confirmation');
     });
 
+// AuthKit's session lock, for a browser. Not behind RequireUnlockedSession: a locked browser must
+// reach this page to unlock, and asks for its code here, because the confirmation page's routes would
+// only send it back. AuthKit's limiters bound the attempts: a wrong password also counts toward the
+// account's sign-in lockout, a wrong code against its code budget.
+Route::prefix($prefix)
+    ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard])
+    ->group(function (): void {
+        Route::get('/user/lock', [Auth\SessionLockController::class, 'show'])
+            ->name('user-lock.show');
+
+        Route::middleware('throttle:laranail-authkit-session-lock')->group(function (): void {
+            Route::post('/user/lock', [Auth\SessionLockController::class, 'store'])->name('user-lock.store');
+            Route::post('/user/unlock', [Auth\SessionLockController::class, 'unlock'])->name('user-lock.unlock');
+            Route::post('/user/unlock/code/verify', [Auth\SessionLockController::class, 'unlockWithCode'])->name('user-lock.code.unlock');
+        });
+
+        Route::post('/user/unlock/code', [Auth\ConfirmPasswordCodeController::class, 'send'])
+            ->middleware('throttle:laranail-authkit-one-time-code-send')
+            ->name('user-lock.code');
+    });
+
+// The browsers signed in to this account. Behind a fresh password confirmation, as managing two-factor
+// is: a hijacked session must not be able to sign its owner's other browsers out of the way.
+Route::prefix($prefix)
+    ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, 'password.confirm'])
+    ->group(function (): void {
+        Route::get('/user/sessions', [Auth\BrowserSessionsController::class, 'index'])
+            ->name('user-sessions.index');
+
+        Route::delete('/user/sessions', [Auth\BrowserSessionsController::class, 'destroy'])
+            ->middleware('throttle:laranail-authkit-session-management')
+            ->name('user-sessions.destroy');
+    });
+
 if (Features::enabled(Features::passkeys())) {
     Route::prefix($prefix)
         ->middleware([...AuthPreset::webMiddleware(), 'guest:' . $guard, 'throttle:10,1'])
@@ -241,6 +276,7 @@ if (Features::enabled(Features::passkeys())) {
         ->middleware(array_values(array_filter([
             ...AuthPreset::webMiddleware(),
             'auth:' . $guard,
+            RequireUnlockedSession::class,
             config('fortify-options.passkeys.confirmPassword', true) ? 'password.confirm' : null,
             'throttle:10,1',
         ])))

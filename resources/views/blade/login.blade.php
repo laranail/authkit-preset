@@ -24,6 +24,11 @@
         </p>
     </div>
 
+    {{-- A message from the page that sent the browser here, such as a session that has ended. --}}
+    @if (session('status'))
+        <p class="mb-6 rounded-md bg-gray-50 p-3 text-sm text-gray-700" role="status">{{ session('status') }}</p>
+    @endif
+
     <x-laranail-authkit-preset::social-buttons />
 
     <form method="POST" action="{{ route('login') }}" class="space-y-6">
