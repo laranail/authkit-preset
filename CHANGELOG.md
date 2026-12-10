@@ -7,6 +7,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added -- the password rules, the fields AuthKit asks for, and branding
+
+- The registration, reset and change-password forms show the password rules under the field, read
+  from AuthKit's `passwordRequirements()`, so they follow its policy settings. Most first
+  submissions failed without them: the minimum is 15 characters.
+- The registration form labels the name optional and drops the confirmation field when AuthKit's
+  `registration.require_name` and `registration.confirm_password` say so.
+- `branding` (`AUTHKIT_PRESET_BRAND_*`): the product's name, logo, favicon and primary colour on
+  every auth page, as data the layout reads. A value that is not an `https://` URL, a site path or
+  a hex colour is ignored, never printed. See [customization](docs/customization.md#branding).
+- These need the AuthKit release after 0.2.2, which adds `passwordRequirements()` and the
+  registration settings. The `laranail/authkit` constraint is raised to that release when it is
+  tagged; until then this branch is tested against AuthKit's development branch.
+
 ### Changed -- the challenge signs in through AuthKit
 
 - Finishing the two-factor challenge signs in through AuthKit's `LoginUserInterface`, as every

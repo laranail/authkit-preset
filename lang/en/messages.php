@@ -44,10 +44,20 @@ return [
         'have_account'     => 'Already have an account?',
         'sign_in'          => 'Sign in',
         'name'             => 'Full name',
+        'name_optional'    => 'Full name (optional)',
         'email'            => 'Email address',
         'password'         => 'Password',
         'confirm_password' => 'Confirm password',
         'submit'           => 'Create account',
+    ],
+
+    'password_hint' => [
+        'length'     => 'At least :min characters. A phrase of a few words works well.',
+        'mixed_case' => 'Upper and lower case letters.',
+        'letters'    => 'At least one letter.',
+        'numbers'    => 'At least one number.',
+        'symbols'    => 'At least one symbol.',
+        'breached'   => 'Not a password exposed in a known data breach.',
     ],
 
     'passwords' => [

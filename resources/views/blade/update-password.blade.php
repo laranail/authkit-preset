@@ -34,9 +34,11 @@
                     type="password"
                     autocomplete="new-password"
                     placeholder="Enter your new password"
+                    aria-describedby="password-hint"
                     :error="$passwordErrors->has('password')"
                 />
             </div>
+            <x-laranail-authkit-preset::password-hint />
             <x-laranail-authkit-preset::input-error :message="$passwordErrors->first('password')" />
         </div>
 

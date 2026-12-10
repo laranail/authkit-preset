@@ -91,7 +91,7 @@ it('documents every environment variable the config reads, and reads every one i
     $documented = array_values(array_unique($documented));
 
     // Non-vacuity, as a count: a regex that stopped matching would empty both differences and pass.
-    expect($inConfig)->toHaveCount(9);
+    expect($inConfig)->toHaveCount(14);
 
     expect(array_values(array_diff($inConfig, $documented)))->toBe([], 'read by config, undocumented');
 

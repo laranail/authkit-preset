@@ -14,6 +14,15 @@ With package routes enabled, the preset supplies Blade pages and Fortify-backed 
 ],
 ```
 
+The form shows the password rules under the field, from AuthKit's
+`AuthKit::passwordRequirements()`: the minimum length, any composition rules of the application's
+own policy, and the breach check. They follow AuthKit's password settings, so the text changes when
+an administrator changes the policy. The reset and change-password forms show the same list.
+
+It asks for what AuthKit requires: with `laranail.authkit.registration.require_name` false the name
+is labelled optional, and with `laranail.authkit.registration.confirm_password` false the
+confirmation field is not shown at all, because asking twice while accepting once checks nothing.
+
 Removing the feature removes its preset routes. Remove links from published views and ensure application middleware does not expect a route that is no longer present. Set the guard with `AUTHKIT_PRESET_GUARD`; it must match the guard used by the intended user provider.
 
 The supplied form submits `name`, `email`, `password`, and `password_confirmation`. Auth Kit requires a unique email, lowercases it before storage, and applies Laravel's default password rules. If the selected user model requires verified email, ensure mail and [email verification](email-verification.md) are configured before allowing users into verification-protected application pages.

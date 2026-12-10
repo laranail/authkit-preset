@@ -10,6 +10,25 @@ php artisan vendor:publish --tag=laranail::authkit-preset-views
 
 The route tag writes `routes/laranail-authkit-preset-web.php` and its companion `routes/laranail-authkit-preset-web-mount.php`. Keep both files together; require only the entry file. The core owns the API routes. Set `laranail.authkit-preset.routes.mode` to `published`, then require the published files from the application's route bootstrap; otherwise the provider intentionally does not load them. Load the published web file once; do not also load the package copy. Views are published to `resources/views/vendor/laranail/authkit-preset`, with pages in `blade/` and shared components in `components/`. This preserves the `blade.login` and component paths Laravel actually resolves.
 
+## Branding
+
+The auth pages show the product's name, logo, favicon and primary colour from
+`laranail.authkit-preset.branding`, without publishing a view:
+
+| Setting | Env | Accepts |
+| --- | --- | --- |
+| `branding.name` | `AUTHKIT_PRESET_BRAND_NAME` | Any text, escaped. Null uses `app.name`. |
+| `branding.logo_url` | `AUTHKIT_PRESET_BRAND_LOGO_URL` | An `https://` URL or a path on this site. Shown above the card. |
+| `branding.favicon_url` | `AUTHKIT_PRESET_BRAND_FAVICON_URL` | An `https://` URL or a path on this site. |
+| `branding.primary_color` | `AUTHKIT_PRESET_BRAND_PRIMARY_COLOR` | `#rgb` or `#rrggbb`. Replaces the indigo of buttons, links and focus rings. |
+| `branding.hover_color` | `AUTHKIT_PRESET_BRAND_HOVER_COLOR` | `#rgb` or `#rrggbb`. Defaults to the primary colour. |
+
+A value that is not one of those is ignored, never printed: `javascript:`, `data:` and
+protocol-relative URLs, plain `http://`, and anything that is not a hex colour. Branding is data the
+layout reads; it writes no file and renders no SVG markup. The colour works by redefining Tailwind
+4's `--color-indigo-500` and `--color-indigo-600`, which every indigo class in the shipped views
+reads, so a published view keeps it as long as it keeps those classes.
+
 ## Upgrade published forms
 
 Back up application-owned changes before republishing. Older releases copied pages directly into
