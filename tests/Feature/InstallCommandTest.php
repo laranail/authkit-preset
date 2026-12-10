@@ -68,6 +68,11 @@ it('uses Enumerator feature metadata for interactive feature choices', function 
 
 it('shows the highlighted feature\'s description through the prompter', function (): void {
     // Drives the real prompter and Prompts renderer with the closure shape the installer passes.
+    // Prompts keeps its fallback switch in static state, and an earlier test that ran an Artisan
+    // command turns it on. Testbench clears that state between tests only from 11.x releases
+    // later than 11.0.0, so on the lowest dependency set the multiselect fell back to Laravel's
+    // own question and never rendered the description. Clearing it here keeps the test honest on both.
+    Laravel\Prompts\Prompt::flushState();
     Laravel\Prompts\Prompt::fake([Laravel\Prompts\Key::ENTER]);
     $descriptions = ['login' => 'Adds the web login form and authentication endpoint.'];
 
