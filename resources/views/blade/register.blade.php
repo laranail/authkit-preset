@@ -1,3 +1,5 @@
+@inject('registrationPolicy', \Simtabi\Laranail\AuthKit\Contracts\RegistrationPolicyInterface::class)
+
 <x-laranail-authkit-preset::layout title="Register">
     <div class="text-center mb-8">
         <h2 class="text-2xl font-bold tracking-tight text-gray-900">{{ __('laranail/authkit-preset::messages.register.title') }}</h2>
@@ -13,11 +15,19 @@
 
     <x-laranail-authkit-preset::social-buttons />
 
+    {{--
+        AuthKit's registration policy decides, not only Fortify's feature list: with the form closed
+        every submission is refused, so the page says so instead. Provider sign-up has its own
+        setting, so the buttons above stay.
+    --}}
+    @if (! $registrationPolicy->allows(\Simtabi\Laranail\AuthKit\Enums\RegistrationPath::Password))
+        <p class="text-center text-sm text-gray-600" role="status">{{ __('laranail/authkit-preset::messages.registration_closed') }}</p>
+    @else
     <form method="POST" action="{{ route('register.store') }}" class="space-y-6">
         @csrf
 
         <div>
-            <x-laranail-authkit-preset::label for="name" value="{{ __('laranail/authkit-preset::messages.register.name') }}" />
+            <x-laranail-authkit-preset::label for="name" value="{{ \Simtabi\Laranail\AuthKit\Support\AuthKit::registrationRequiresName() ? __('laranail/authkit-preset::messages.register.name') : __('laranail/authkit-preset::messages.register.name_optional') }}" />
             <div class="mt-2">
                 <x-laranail-authkit-preset::input
                     id="name"
@@ -58,26 +68,31 @@
                     type="password"
                     autocomplete="new-password"
                     placeholder="{{ __('laranail/authkit-preset::messages.register.password') }}"
+                    aria-describedby="password-hint"
                     :error="$errors->has('password')"
                 />
             </div>
+            <x-laranail-authkit-preset::password-hint />
             <x-laranail-authkit-preset::input-error :message="$errors->first('password')" />
         </div>
 
-        <div>
-            <x-laranail-authkit-preset::label for="password_confirmation" value="{{ __('laranail/authkit-preset::messages.register.confirm_password') }}" />
-            <div class="mt-2">
-                <x-laranail-authkit-preset::input
-                    id="password_confirmation"
-                    name="password_confirmation"
-                    type="password"
-                    autocomplete="new-password"
-                    placeholder="Re-enter your password"
-                    :error="$errors->has('password_confirmation')"
-                />
+        {{-- Asked only while AuthKit requires it: asking twice and accepting once checks nothing. --}}
+        @if (\Simtabi\Laranail\AuthKit\Support\AuthKit::registrationConfirmsPassword())
+            <div>
+                <x-laranail-authkit-preset::label for="password_confirmation" value="{{ __('laranail/authkit-preset::messages.register.confirm_password') }}" />
+                <div class="mt-2">
+                    <x-laranail-authkit-preset::input
+                        id="password_confirmation"
+                        name="password_confirmation"
+                        type="password"
+                        autocomplete="new-password"
+                        placeholder="Re-enter your password"
+                        :error="$errors->has('password_confirmation')"
+                    />
+                </div>
+                <x-laranail-authkit-preset::input-error :message="$errors->first('password_confirmation')" />
             </div>
-            <x-laranail-authkit-preset::input-error :message="$errors->first('password_confirmation')" />
-        </div>
+        @endif
 
         @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::botProtection()))
             <x-captcha size="flexible" />
@@ -93,4 +108,5 @@
             </button>
         </div>
     </form>
+    @endif
 </x-laranail-authkit-preset::layout>

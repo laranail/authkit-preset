@@ -9,7 +9,7 @@ passwords, bearer/provider tokens, authorization codes, recovery values or clien
 
 | Event | Public payload | Dispatch point |
 | --- | --- | --- |
-| `TwoFactorChallengeCompleted` | `userType: string`, `userId: string`, `guard: string` | After factor verification, browser login, session rotation and the verified-session marker. |
+| `TwoFactorChallengeCompleted` | `userType: string`, `userId: string`, `guard: string` | After factor verification, the sign-in through AuthKit's `LoginUserInterface` (which rotates the session and dispatches AuthKit's `SessionAuthenticated`) and the verified-session marker. |
 | `TwoFactorChallengeFailed` | `userType: string`, `userId: string`, `guard: string` | A pending challenge for an existing user fails factor verification. Malformed requests or absent pending sessions do not emit it. |
 | `TwoFactorChallengeStarted` | `userType: string`, `userId: string`, `guard: string` | After the browser session holds a pending challenge. Password proof is accepted but the user is not yet signed in. |
 
@@ -45,7 +45,11 @@ challenge event. API factor challenges belong to the core and are outside this p
 
 A started challenge is not a completed sign-in. Completion is published only after the browser
 session is authenticated and marked factor-verified. Invalid input, a missing pending session or a
-missing account does not claim completion.
+missing account does not claim completion. Nor does an account AuthKit reports disabled: the correct
+code spends the pending sign-in, and `LoginUserInterface` refuses the sign-in with `403`.
+
+The pending sign-in is kept under `AuthKit::TWO_FACTOR_PENDING`, the key authkit-social-login
+writes too, so a provider sign-in for an account with a second factor lands on this challenge.
 
 ## Listener execution and transactions
 

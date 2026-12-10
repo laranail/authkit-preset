@@ -61,6 +61,9 @@ php artisan vendor:publish --tag=laranail::authkit-preset-views
 php artisan vendor:publish --tag=laranail::authkit-preset-lang
 ```
 
+To check the result against your application, publish the acceptance suite
+(`--tag=laranail::authkit-preset-tests`); see [Testing](testing.md#check-your-applications-sign-in).
+
 A published guest form must keep its `@csrf` and, where bot protection is on, its `<x-captcha />`.
 
 ## Where to go next

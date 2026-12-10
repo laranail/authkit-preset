@@ -1,4 +1,5 @@
 @use(\Simtabi\Laranail\AuthKit\Support\AuthKit)
+@inject('registrationPolicy', \Simtabi\Laranail\AuthKit\Contracts\RegistrationPolicyInterface::class)
 
 @php
     // Read once, used six times below. Locals rather than repeated static calls, and declared in
@@ -12,7 +13,9 @@
     <div class="text-center mb-8">
         <h2 class="text-2xl font-bold tracking-tight text-gray-900">{{ __('laranail/authkit-preset::messages.login.title') }}</h2>
         <p class="mt-2 text-sm text-gray-600">
-            @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::registration()))
+            {{-- AuthKit's policy too, not only the feature list: a closed form would refuse every submission. --}}
+            @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::registration())
+                && $registrationPolicy->allows(\Simtabi\Laranail\AuthKit\Enums\RegistrationPath::Password))
                 {{ __('laranail/authkit-preset::messages.login.no_account') }}
                 <a href="{{ route('register') }}" class="font-semibold text-indigo-600 hover:text-indigo-500">
                     {{ __('laranail/authkit-preset::messages.login.register') }}

@@ -9,6 +9,22 @@ With `Features::updatePasswords()` enabled, these authenticated web routes are r
 
 Both use the configured web middleware and `auth:<AUTHKIT_PRESET_GUARD>`. The Blade form must be CSRF-protected and submit the expected current-password, password, and password-confirmation fields. Publish it for presentation changes; change the Auth Kit action as well when adding application-specific password policy or persistence behavior.
 
+## Confirming the password
+
+Pages behind `password.confirm` send the holder to `GET /auth/user/confirm-password` first. Besides
+the password, that page offers an emailed code, for an account with no password of its own (one a
+provider created) or a holder without it to hand:
+
+| Route | Behavior |
+|---|---|
+| `POST /auth/user/confirm-password/code` (`password.confirm.code`) | Emails a code to the account's own address, under AuthKit's cooldown and daily cap; a refusal shows on the page. |
+| `POST /auth/user/confirm-password/code/verify` (`password.confirm.code.store`) | Checks the code through AuthKit's `PasswordConfirmationsInterface::confirmWithCode()` and records the same session proof a password would. |
+
+A wrong code counts against the account's code budget, not its sign-in lockout, so someone who cannot
+read the mailbox cannot lock its owner out.
+
+## After a change
+
 A successful change clears the remember token, revokes personal tokens when available, and asks compatible guards to log out other devices. The API equivalent, `PUT /api/auth/user/password`, requires API and password-update features plus `auth:sanctum`; it returns JSON rather than rendering the page. See [API routes](api-routes.md). Removing the feature removes both web routes and the API endpoint, but does not revoke existing sessions or tokens.
 
 ---
