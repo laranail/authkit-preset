@@ -176,6 +176,33 @@ class AuthPreset
     }
 
     /**
+     * The branding the layout shows, with every value that is not safe to print dropped.
+     *
+     * A URL must be https:// or a path on this site, so `javascript:` and `data:` never reach an
+     * attribute; a colour must be a hex value, so nothing can close the `<style>` block it goes in.
+     *
+     * @return array{name: string, logo_url: ?string, favicon_url: ?string, primary_color: ?string, hover_color: ?string}
+     */
+    public static function branding(): array
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $brand = (array) config(key: 'laranail.authkit-preset.branding', default: []);
+        $name = $brand['name'] ?? null;
+        $url = static fn (mixed $value): ?string => is_string($value) && preg_match('~^(?:https://[^\s"\'<>]+|/(?!/)[^\s"\'<>]*)$~', $value) === 1 ? $value : null;
+        $colour = static fn (mixed $value): ?string => is_string($value) && preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $value) === 1 ? $value : null;
+        $primary = $colour($brand['primary_color'] ?? null);
+
+        return [
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            'name'          => is_string($name) && trim($name) !== '' ? $name : (string) config(key: 'app.name', default: 'Laravel'),
+            'logo_url'      => $url($brand['logo_url'] ?? null),
+            'favicon_url'   => $url($brand['favicon_url'] ?? null),
+            'primary_color' => $primary,
+            'hover_color'   => $primary === null ? null : ($colour($brand['hover_color'] ?? null) ?? $primary),
+        ];
+    }
+
+    /**
      * The view name for one of this package's pages, on the configured stack.
      *
      * @return view-string

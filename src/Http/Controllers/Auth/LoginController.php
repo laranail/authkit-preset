@@ -42,7 +42,7 @@ class LoginController extends AbstractAttemptEmailPasswordLoginController
         }
 
         if ($this->twoFactor->enabled($user)) {
-            $request->session()->put('authkit.two_factor_pending', [
+            $request->session()->put(\Simtabi\Laranail\AuthKit\Support\AuthKit::TWO_FACTOR_PENDING, [
                 'user_id'  => $user->getAuthIdentifier(),
                 'guard'    => $this->guard(),
                 'remember' => $request->boolean('remember'),

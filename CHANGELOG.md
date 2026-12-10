@@ -7,6 +7,53 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+### Added -- an acceptance suite for your application
+
+- `php artisan vendor:publish --tag=laranail::authkit-preset-tests` publishes
+  `tests/Feature/AuthKit/AuthKitAcceptanceTest.php`, which drives the application's own sign-in,
+  sign-out, reset, registration and two-factor pages through their rendered forms. It checks that
+  sign-out refuses GET, that the reset form answers an unknown address as it answers a known one, and
+  that a password alone does not pass an enrolled second factor. Switched-off flows are skipped. The
+  package runs the same file against its workbench, with and without two-factor authentication.
+
+### Added -- the password rules, the fields AuthKit asks for, and branding
+
+- The registration, reset and change-password forms show the password rules under the field, read
+  from AuthKit's `passwordRequirements()`, so they follow its policy settings. Most first
+  submissions failed without them: the minimum is 15 characters.
+- The registration form labels the name optional and drops the confirmation field when AuthKit's
+  `registration.require_name` and `registration.confirm_password` say so.
+- `branding` (`AUTHKIT_PRESET_BRAND_*`): the product's name, logo, favicon and primary colour on
+  every auth page, as data the layout reads. A value that is not an `https://` URL, a site path or
+  a hex colour is ignored, never printed. See [customization](docs/customization.md#branding).
+- These need the AuthKit release after 0.2.2, which adds `passwordRequirements()` and the
+  registration settings. The `laranail/authkit` constraint is raised to that release when it is
+  tagged; until then this branch is tested against AuthKit's development branch.
+
+### Added -- confirm with an emailed code, and a closed registration
+
+- The confirm-password page offers an emailed code beside the password, for an account with no
+  password of its own: `POST /auth/user/confirm-password/code` sends it and
+  `POST /auth/user/confirm-password/code/verify` checks it, through AuthKit's
+  `PasswordConfirmationsInterface::confirmWithCode()`. See
+  [password updates](docs/password-updates.md#confirming-the-password).
+- The login page's register link and the register page's form follow AuthKit's
+  `RegistrationPolicyInterface`: with registration closed the link goes and the page says so.
+
+### Changed -- the challenge signs in through AuthKit
+
+- Finishing the two-factor challenge signs in through AuthKit's `LoginUserInterface`, as every
+  other sign-in does, rather than calling the guard directly. A disabled account (AuthKit's
+  `AccountStatusInterface`) is refused there with `403`, and listeners hear AuthKit's
+  `SessionAuthenticated`. The pending sign-in is spent first, so a refusal cannot be retried with
+  the same code.
+- The pending sign-in is read and written under `AuthKit::TWO_FACTOR_PENDING`, the key
+  authkit-social-login uses, instead of a literal copy of it.
+- `laranail/authkit` is required at `^0.3`. The constant first shipped in 0.2.2; 0.3 adds the
+  registration policy and the emailed-code confirmation the pages above use.
+
 ## [0.2.0] - 2026-12-10
 
 ### Changed -- requires laranail/console 0.1.9

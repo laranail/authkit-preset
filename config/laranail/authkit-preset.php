@@ -120,6 +120,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Branding
+    |--------------------------------------------------------------------------
+    |
+    | What the auth pages show as the product: its name (null uses app.name), a logo and a favicon
+    | (an https:// URL or a path on this site), and a primary colour with an optional hover shade
+    | (#rgb or #rrggbb). A value that is not one of those is ignored, never printed, so a setting
+    | cannot carry markup or script into the page.
+    |
+    */
+
+    'branding' => [
+        'name'          => env(key: 'AUTHKIT_PRESET_BRAND_NAME'),
+        'logo_url'      => env(key: 'AUTHKIT_PRESET_BRAND_LOGO_URL'),
+        'favicon_url'   => env(key: 'AUTHKIT_PRESET_BRAND_FAVICON_URL'),
+        'primary_color' => env(key: 'AUTHKIT_PRESET_BRAND_PRIMARY_COLOR'),
+        'hover_color'   => env(key: 'AUTHKIT_PRESET_BRAND_HOVER_COLOR'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Redirects
     |--------------------------------------------------------------------------
     |

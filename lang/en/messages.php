@@ -44,10 +44,35 @@ return [
         'have_account'     => 'Already have an account?',
         'sign_in'          => 'Sign in',
         'name'             => 'Full name',
+        'name_optional'    => 'Full name (optional)',
         'email'            => 'Email address',
         'password'         => 'Password',
         'confirm_password' => 'Confirm password',
         'submit'           => 'Create account',
+    ],
+
+    'registration_closed' => 'Registration is closed.',
+
+    'password_confirmation' => [
+        'title'       => 'Confirm your password',
+        'intro'       => 'For your security, confirm your password before changing authentication settings.',
+        'password'    => 'Password',
+        'submit'      => 'Confirm password',
+        'code_title'  => 'No password, or not to hand?',
+        'code_intro'  => 'We can email a code to your address instead.',
+        'send_code'   => 'Email me a code',
+        'code_sent'   => 'We sent a code to :destination.',
+        'code'        => 'Code',
+        'submit_code' => 'Confirm with code',
+    ],
+
+    'password_hint' => [
+        'length'     => 'At least :min characters. A phrase of a few words works well.',
+        'mixed_case' => 'Upper and lower case letters.',
+        'letters'    => 'At least one letter.',
+        'numbers'    => 'At least one number.',
+        'symbols'    => 'At least one symbol.',
+        'breached'   => 'Not a password exposed in a known data breach.',
     ],
 
     'passwords' => [
