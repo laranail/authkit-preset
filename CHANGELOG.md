@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed -- requires laranail/console 0.1.9
+
+- `laranail/console` is now `^0.1.9`, the first release whose `Prompter` docblocks list
+  multiselect's `info` parameter. The installer passes it, so its scoped
+  `@phpstan-ignore argument.unknown` is gone; under console 0.1.8 static analysis rejects the call.
+
 ### Changed -- BREAKING: requires AuthKit 0.2
 
 - `laranail/authkit` is required at `^0.2`, the first release with `TwoFactorAuthenticationInterface` and
