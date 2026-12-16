@@ -100,10 +100,10 @@ it('publishes the account lockout migration whichever features were chosen, and 
         ->expectsOutputToContain('Account lockout migration published.')
         ->assertSuccessful();
     $this->artisan('laranail::authkit-preset.install', $options)
-        ->expectsOutputToContain('Skipped [create_authkit_account_lockouts_table]')
+        ->expectsOutputToContain('Skipped [create_authkit_tables]')
         ->assertSuccessful();
 
-    expect(glob(database_path('migrations') . '/*_create_authkit_account_lockouts_table.php'))->toHaveCount(1);
+    expect(glob(database_path('migrations') . '/*_create_authkit_tables.php'))->toHaveCount(1);
 });
 
 it('rejects unknown skip steps before changing any files', function (): void {

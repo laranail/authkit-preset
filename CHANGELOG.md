@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed -- requires `laranail/authkit ^0.5`
+
+- authkit 0.4.0 merged its lockout, passkey, suspicious-login, one-time-code and session tables into one
+  migration, `create_authkit_tables`. The installer still looked for `create_authkit_account_lockouts_table`, which
+  no longer exists, so a second run republished the file instead of reporting "Skipped", and it published the same
+  file again for passkeys under a name that also never matched. It now publishes `laranail::authkit-table-migrations`
+  once and checks for `create_authkit_tables`; the separate passkeys publish is gone because that file already
+  creates the table. The `passkey_migration` message stays in `lang/en/installer.php`.
+- `laranail/authkit` is required at `^0.5@rc`, which brings `laranail/otp`; the repositories block lists it, since
+  Composer ignores a dependency's own `repositories`.
+- `extra.branch-alias` is `0.4.x-dev`.
+
 ## [0.3.2] - 2026-12-15
 
 ### Changed -- `laravel/framework` floor raised to 13.46
