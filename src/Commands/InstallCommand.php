@@ -136,10 +136,12 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         // laranail/authkit turns account lockout on by default and fails sign-in closed without its
-        // table, so every install publishes it, whichever features were chosen.
-        if ($this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.lockout_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-lockout-migrations', name: 'create_authkit_account_lockouts_table')) {
+        // table, so every install publishes it, whichever features were chosen. Since authkit 0.4.0 the
+        // lockout, passkey, suspicious-login, one-time-code and session tables are one migration, so
+        // this one file also creates the passkeys table and no second publish is needed for it.
+        if ($this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.lockout_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-table-migrations', name: 'create_authkit_tables')) {
             $this->newLine();
-            $this->info(string: 'Account lockout migration published. Run `php artisan migrate` to create the authkit_account_lockouts table.');
+            $this->info(string: 'Account lockout migration published. Run `php artisan migrate` to create the authkit_account_lockouts table, and the other authkit tables with it.');
         }
 
         if ($wantsTwoFactorAuthentication && $this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.two_factor_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-two-factor-migrations', name: 'add_two_factor_authentication_to_users_table')) {
@@ -155,11 +157,6 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         if ($wantsPasskeys) {
-            if ($this->shouldRunStep('migrations', __('laranail/authkit-preset::installer.passkey_migration')) && $this->publishMigrationOnce(tag: 'laranail::authkit-passkey-migrations', name: 'create_passkeys_table')) {
-                $this->newLine();
-                $this->info(string: 'Passkeys migration published. Run `php artisan migrate` to create the passkeys table.');
-            }
-
             if (! $dryRun && ! $this->isStepSkipped('passkeys')) {
                 $this->line(string: 'The @laravel/passkeys browser client and Blade event handlers were added to resources/js. Run `npm install` and rebuild your frontend assets.');
             }
