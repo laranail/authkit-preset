@@ -114,6 +114,23 @@ return [
         'web' => ['web'],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Code Input
+    |--------------------------------------------------------------------------
+    |
+    | How the six-digit code fields look (emailed code on the confirm-password and locked-session
+    | pages, authenticator setup). 'grouped' shows 123 456, 'segmented' six boxes, 'single' one
+    | spaced field and 'masked' dots. The sign-in challenge stays a plain field, because it also
+    | takes a recovery code. Publish otp's script and stylesheet with
+    | `php artisan vendor:publish --tag=laranail::otp-assets`; without them every variant still
+    | submits as a plain field.
+    |
+    */
+    'code_input' => [
+        'variant' => env(key: 'AUTHKIT_PRESET_CODE_INPUT', default: 'grouped'),
+    ],
+
     'bot_protection' => [
         'provider' => env(key: 'CAPTCHA_PROVIDER', default: 'turnstile'),
     ],

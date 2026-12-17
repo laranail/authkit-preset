@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
 use LogicException;
+use InvalidArgumentException;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
 
@@ -212,6 +213,34 @@ class AuthPreset
             'primary_color' => $primary,
             'hover_color'   => $primary === null ? null : ($colour($brand['hover_color'] ?? null) ?? $primary),
         ];
+    }
+
+    /**
+     * How a six-digit code field looks: one of laranail/otp's input variants.
+     *
+     * Grouped (123 456) is the default. An unknown name throws, because laranail/otp's input would
+     * throw on it at render time, on a page a person is waiting at.
+     *
+     * @return 'grouped'|'segmented'|'single'|'masked'
+     */
+    public static function codeInputVariant(): string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $variant = config(key: 'laranail.authkit-preset.code_input.variant', default: 'grouped');
+
+        if (! in_array($variant, ['grouped', 'segmented', 'single', 'masked'], true)) {
+            throw new InvalidArgumentException(sprintf('Unknown code input variant [%s]. Use grouped, segmented, single or masked.', is_scalar($variant) ? (string) $variant : get_debug_type($variant)));
+        }
+
+        return $variant;
+    }
+
+    /**
+     * The group size laranail/otp's input needs for the grouped variant, and nothing for the others.
+     */
+    public static function codeInputGroups(): ?int
+    {
+        return self::codeInputVariant() === 'grouped' ? 3 : null;
     }
 
     /**

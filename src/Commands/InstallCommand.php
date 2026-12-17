@@ -124,6 +124,7 @@ class InstallCommand extends PackageToolsInstallCommand
         if ($this->shouldRunStep('config', __('laranail/authkit-preset::installer.config'))) {
             $this->publishTag(tag: 'laranail::authkit-config');
             $this->publishTag(tag: 'laranail::authkit-preset-config');
+            $this->publishTag(tag: 'laranail::otp-assets');
             $this->configureFeatures(features: $features);
         }
 
