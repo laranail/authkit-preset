@@ -3,10 +3,10 @@
     the application chose (laranail.authkit-preset.code_input.*) and Tailwind spacing on the root. All behaviour
     and markup are otp's; pass `class` to restyle the block.
 --}}
-@props(['id' => 'code', 'name' => 'code', 'error' => null, 'label' => null, 'hint' => null, 'autosubmit' => false])
+@props(['id' => 'code', 'name' => 'code', 'error' => null, 'label' => null, 'hint' => null, 'autosubmit' => false, 'variant' => null])
 <x-laranail-otp::field
-    :variant="\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputVariant()"
-    :groups="\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputGroups()"
+    :variant="$variant ?? \Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputVariant()"
+    :groups="($variant ?? \Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputVariant()) === 'grouped' ? (\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputGroups() ?? 3) : null"
     :engine="\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputEngine()"
     :id="$id"
     :name="$name"

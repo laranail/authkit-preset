@@ -87,18 +87,22 @@ it('leaves the sign-in challenge as a plain field that takes a recovery code', f
 });
 
 it('uses the preset code-input component on every page that asks for a six-digit code', function (): void {
-    $pages = ['two-factor-setup', 'session-locked', 'confirm-password'];
-    $views = dirname(__DIR__, 2) . '/resources/views/blade';
+    // Authenticator setup is its own component now, which the page delegates to.
+    $pages = ['session-locked' => 'blade/session-locked', 'confirm-password' => 'blade/confirm-password', 'two-factor-setup' => 'components/two-factor-setup'];
+    $views = dirname(__DIR__, 2) . '/resources/views';
 
     expect($pages)->toHaveCount(3);
 
-    foreach ($pages as $page) {
-        $source = (string) file_get_contents($views . '/' . $page . '.blade.php');
+    foreach ($pages as $page => $file) {
+        $source = (string) file_get_contents($views . '/' . $file . '.blade.php');
 
         expect($source)
             ->toContain('<x-laranail-authkit-preset::code-input')
             ->not->toContain('<x-laranail-otp::input');
     }
+
+    expect((string) file_get_contents($views . '/blade/two-factor-setup.blade.php'))
+        ->toContain('<x-laranail-authkit-preset::two-factor-setup');
 });
 
 it('wraps otp\'s field, so the preset adds a look and no markup of its own', function (): void {

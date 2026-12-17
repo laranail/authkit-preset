@@ -56,6 +56,25 @@ the markup inside is otp's.
 The sign-in challenge stays a plain field, because it also takes a recovery code of up to 21
 characters, which a fixed-length input cannot hold.
 
+## Modal and two-factor setup components
+
+The authenticator setup page is built from small components you can use on any page of your own, each
+`<x-laranail-authkit-preset::name>`:
+
+| Component | What it is |
+| --- | --- |
+| `modal` | A native `<dialog>` with a title, a close button and a scrollable body. Props: `id`, `title`, `open`, `close-url`, `width`, `close-label`; a `footer` slot holds the buttons. Escape, the backdrop and the close button go to `close-url` when it is set, otherwise they just close it. |
+| `steps` and `step` | A numbered list with round markers; `step` wraps one step's content. |
+| `secret-key` | A monospace value with a copy button. Props: `value`, `group-size`, `copy-label`, `copied-label`. |
+| `alert` | A tinted notice. `type` is `info`, `warning`, `danger` or `success`; any other name throws. |
+| `two-factor-setup` | The full authenticator modal: QR code, the two steps, the secret key, a six-box code field and Cancel and Activate buttons. Props: `qr-code-svg`, `secret`, `action`, `cancel-url`, `title`, `notice`, `variant`, `apps`. |
+
+The script that opens modals and copies secrets (`behaviors`) is included by `modal` and runs once per
+page. `two-factor-setup` shows no warning unless you pass `notice`, because what happens to other
+sessions on activation depends on your application. `code-input` takes a `variant` prop that overrides
+the configured look for one field, and the setup modal uses `size="lg"`, which `laranail/otp` 0.4 draws
+as large boxes (on 0.3 the boxes keep the default size).
+
 ## Upgrade published forms
 
 Back up application-owned changes before republishing. Older releases copied pages directly into

@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- Reusable modal components: `modal` (a native `<dialog>`), `steps` and `step`, `secret-key` with a copy button, `alert` and `two-factor-setup`, which renders the whole authenticator modal (QR code, numbered steps, secret key, six-box code field, Cancel and Activate). The setup page now delegates to it. `code-input` gained a `variant` prop that overrides the configured look for one field.
+
+### Changed
+
+- `laranail/otp` may now be `^0.3 || ^0.4`. The setup modal asks for large boxes (`size="lg"`), which otp 0.4 draws and 0.3 ignores. `laranail/authkit` still allows otp `^0.2 || ^0.3`, so an install resolves 0.3 until authkit widens it.
+
 ## [0.5.0] - 2026-12-17
 
 ### Changed -- code fields use `laranail/otp`
@@ -408,7 +418,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
   route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
-[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/laranail/authkit-preset/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/laranail/authkit-preset/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/laranail/authkit-preset/compare/v0.3.2...v0.4.0
 [0.2.0]: https://github.com/laranail/authkit-preset/compare/v0.1.0...v0.2.0
