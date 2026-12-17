@@ -29,6 +29,33 @@ layout reads; it writes no file and renders no SVG markup. The colour works by r
 4's `--color-indigo-500` and `--color-indigo-600`, which every indigo class in the shipped views
 reads, so a published view keeps it as long as it keeps those classes.
 
+## Code fields
+
+Every page that asks for a six-digit code (the emailed code on the confirm-password and locked-session
+pages, and authenticator setup) uses `<x-laranail-authkit-preset::code-input>`, a thin wrapper over the
+`field` component of `laranail/otp`, in the look set by
+`laranail.authkit-preset.code_input.variant` (`AUTHKIT_PRESET_CODE_INPUT`):
+
+| Variant | Looks like | Notes |
+| --- | --- | --- |
+| `grouped` (default) | `123 456` in one field | Easy to read back from a phone. |
+| `segmented` | six boxes | Moves on as digits are typed; a paste fills all six. |
+| `single` | one spaced field | The closest to the field before 0.4. |
+| `masked` | dots | For a screen other people can see. |
+
+An unknown name throws, because the otp component would throw on it while a person waits at the
+page. Each variant is a real `<input name="code">`, so a form submits without JavaScript. Paste
+cleanup, grouping and submit-when-full come from otp's script, which the layout links once it is
+published (the installer does this; by hand, `php artisan vendor:publish --tag=laranail::otp-assets`).
+`laranail.authkit-preset.code_input.engine` (`AUTHKIT_PRESET_CODE_ENGINE`) chooses the script: `vanilla`
+(default) is otp's own `otp.js`; `alpine` renders Alpine directives for an application that already runs
+Alpine and registers otp's plugin (`Alpine.plugin(otpAlpine)`, see otp's Alpine recipe). To restyle the
+block, pass `class` to the wrapper, or publish the views and edit `components/code-input.blade.php`;
+the markup inside is otp's.
+
+The sign-in challenge stays a plain field, because it also takes a recovery code of up to 21
+characters, which a fixed-length input cannot hold.
+
 ## Upgrade published forms
 
 Back up application-owned changes before republishing. Older releases copied pages directly into

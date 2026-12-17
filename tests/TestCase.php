@@ -10,6 +10,7 @@ use Laravel\Fortify\FortifyServiceProvider;
 use Laravel\Sanctum\SanctumServiceProvider;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
+use Simtabi\Laranail\Otp\Providers\OtpServiceProvider;
 use Simtabi\Laranail\AuthKit\Providers\AuthKitServiceProvider;
 use Simtabi\Laranail\Captcha\Providers\CaptchaServiceProvider;
 use Simtabi\Laranail\AuthKit\Preset\Providers\PresetServiceProvider;
@@ -33,6 +34,7 @@ abstract class TestCase extends OrchestraTestCase
         return [
             FortifyServiceProvider::class,
             SanctumServiceProvider::class,
+            OtpServiceProvider::class,
             AuthKitServiceProvider::class,
             CaptchaServiceProvider::class,
             PresetServiceProvider::class,

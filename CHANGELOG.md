@@ -7,6 +7,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+### Changed -- code fields use `laranail/otp`
+
+- The pages that ask for a six-digit code (the emailed code on the confirm-password and locked-session
+  pages, and authenticator setup) render the new `<x-laranail-authkit-preset::code-input>`, which wraps
+  `laranail/otp`'s `field` component in place of a hand-written field. The default look is grouped (`123 456`); `laranail.authkit-preset.code_input.variant`
+  (`AUTHKIT_PRESET_CODE_INPUT`) picks `segmented`, `single` or `masked` instead, and an unknown name
+  throws. Every variant is a real `<input name="code">`, so forms submit without JavaScript. The sign-in
+  challenge keeps its plain field, because it also takes a recovery code of up to 21 characters.
+- `laranail.authkit-preset.code_input.engine` (`AUTHKIT_PRESET_CODE_ENGINE`, default `vanilla`) picks otp's
+  own script or its Alpine plugin (`alpine`); an unknown name throws. The application registers the plugin
+  itself, as it owns Alpine.
+- The layout links otp's stylesheet and script through `<x-laranail-otp::styles />` and
+  `<x-laranail-otp::scripts />`, which render nothing until the assets are published, and the installer
+  publishes them (`laranail::otp-assets`). An application that published the views keeps its own markup until it
+  republishes them.
+- `laranail/otp ^0.3` is a direct requirement, because the views use its components, and `laranail/authkit` is now `^0.5.1`, the first release that allows otp 0.3.
+
 ## [0.4.0] - 2026-12-16
 
 ### Changed -- requires `laranail/authkit ^0.5`
@@ -389,7 +408,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
   route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
-[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/laranail/authkit-preset/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/laranail/authkit-preset/compare/v0.3.2...v0.4.0
 [0.2.0]: https://github.com/laranail/authkit-preset/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/laranail/authkit-preset/releases/tag/v0.1.0

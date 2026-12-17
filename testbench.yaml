@@ -4,6 +4,7 @@ name: laranail-authkit-preset
 providers:
     - Laravel\Fortify\FortifyServiceProvider
     - Laravel\Sanctum\SanctumServiceProvider
+    - Simtabi\Laranail\Otp\Providers\OtpServiceProvider
     - Simtabi\Laranail\AuthKit\Providers\AuthKitServiceProvider
     - Simtabi\Laranail\Captcha\Providers\CaptchaServiceProvider
     - Simtabi\Laranail\AuthKit\Preset\Providers\PresetServiceProvider

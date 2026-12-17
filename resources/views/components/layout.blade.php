@@ -23,6 +23,8 @@
     @else
         <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     @endif
+    <x-laranail-otp::styles />
+    <x-laranail-otp::scripts />
     @if ($brand['primary_color'])
         {{-- Tailwind 4 colours are CSS variables, so this recolours every indigo class at once. Both values are checked hex. --}}
         <style>:root { --color-indigo-600: {{ $brand['primary_color'] }}; --color-indigo-500: {{ $brand['hover_color'] }}; }</style>

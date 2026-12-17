@@ -52,16 +52,12 @@
             <form method="POST" action="{{ route(AuthPreset::routeNameForCurrentRoute('user-lock.code.unlock')) }}" class="mt-4 space-y-4">
                 @csrf
                 <x-laranail-authkit-preset::label for="code" value="{{ __('laranail/authkit-preset::messages.session_lock.code') }}" />
-                <x-laranail-authkit-preset::input
+                <x-laranail-authkit-preset::code-input
                     id="code"
                     name="code"
-                    type="text"
-                    inputmode="numeric"
-                    autocomplete="one-time-code"
-                    required
-                    :error="$errors->has('code')"
+                    :error="$errors->first('code')"
+                    autosubmit
                 />
-                <x-laranail-authkit-preset::input-error :message="$errors->first('code')" />
                 <button type="submit" class="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500">
                     {{ __('laranail/authkit-preset::messages.session_lock.submit_code') }}
                 </button>

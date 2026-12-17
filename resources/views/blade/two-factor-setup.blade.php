@@ -12,8 +12,12 @@
     <form method="POST" action="{{ route('user-two-factor.confirm') }}" class="mt-6 space-y-4">
         @csrf
         <label for="code" class="block text-sm font-medium">Six-digit code</label>
-        <input id="code" name="code" required autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
-        <x-laranail-authkit-preset::input-error :message="$errors->first('code')" />
+        <x-laranail-authkit-preset::code-input
+            id="code"
+            name="code"
+            :error="$errors->first('code')"
+            autosubmit
+        />
         <button class="w-full rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Confirm and enable</button>
     </form>
             </div>
