@@ -12,11 +12,9 @@
     <form method="POST" action="{{ route('user-two-factor.confirm') }}" class="mt-6 space-y-4">
         @csrf
         <label for="code" class="block text-sm font-medium">Six-digit code</label>
-        <x-laranail-otp::input
+        <x-laranail-authkit-preset::code-input
             id="code"
             name="code"
-            :variant="\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputVariant()"
-            :groups="\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputGroups()"
             :error="$errors->first('code')"
             autosubmit
         />

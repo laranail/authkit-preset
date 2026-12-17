@@ -244,6 +244,21 @@ class AuthPreset
     }
 
     /**
+     * Which script drives the code field: otp's own (`vanilla`) or its Alpine plugin (`alpine`).
+     */
+    public static function codeInputEngine(): string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $engine = config(key: 'laranail.authkit-preset.code_input.engine', default: 'vanilla');
+
+        if (! in_array($engine, ['vanilla', 'alpine'], true)) {
+            throw new InvalidArgumentException(sprintf('Unknown code input engine [%s]. Use vanilla or alpine.', is_scalar($engine) ? (string) $engine : get_debug_type($engine)));
+        }
+
+        return $engine;
+    }
+
+    /**
      * The view name for one of this package's pages, on the configured stack.
      *
      * @return view-string

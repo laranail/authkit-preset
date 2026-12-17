@@ -86,14 +86,51 @@ it('leaves the sign-in challenge as a plain field that takes a recovery code', f
         ->and($source)->toContain('maxlength="21"');
 });
 
-it('uses the otp input component on every page that asks for a six-digit code', function (): void {
+it('uses the preset code-input component on every page that asks for a six-digit code', function (): void {
     $pages = ['two-factor-setup', 'session-locked', 'confirm-password'];
     $views = dirname(__DIR__, 2) . '/resources/views/blade';
 
     expect($pages)->toHaveCount(3);
 
     foreach ($pages as $page) {
-        expect((string) file_get_contents($views . '/' . $page . '.blade.php'))
-            ->toContain('<x-laranail-otp::input');
+        $source = (string) file_get_contents($views . '/' . $page . '.blade.php');
+
+        expect($source)
+            ->toContain('<x-laranail-authkit-preset::code-input')
+            ->not->toContain('<x-laranail-otp::input');
     }
+});
+
+it('wraps otp\'s field, so the preset adds a look and no markup of its own', function (): void {
+    $html = codeFormPage();
+
+    expect($html)
+        ->toContain('class="otp-field"')
+        ->toContain('data-otp-input')
+        ->toContain('otp-input mt-2');
+});
+
+it('runs on otp\'s vanilla engine by default and on Alpine when asked', function (): void {
+    expect(AuthPreset::codeInputEngine())->toBe('vanilla')
+        ->and(codeFormPage())->toContain('data-otp-input')->not->toContain('x-data="laranailOtp(');
+
+    config()->set('laranail.authkit-preset.code_input.engine', 'alpine');
+
+    expect(AuthPreset::codeInputEngine())->toBe('alpine')
+        ->and(codeFormPage())->toContain('x-data="laranailOtp(')->not->toContain('data-otp-input');
+});
+
+it('refuses an engine otp does not ship', function (): void {
+    config()->set('laranail.authkit-preset.code_input.engine', 'react');
+
+    AuthPreset::codeInputEngine();
+})->throws(InvalidArgumentException::class, 'react');
+
+it('loads otp\'s assets through otp\'s own components, not hand-written tags', function (): void {
+    $layout = (string) file_get_contents(dirname(__DIR__, 2) . '/resources/views/components/layout.blade.php');
+
+    expect($layout)
+        ->toContain('<x-laranail-otp::styles')
+        ->toContain('<x-laranail-otp::scripts')
+        ->not->toContain('vendor/laranail/otp');
 });

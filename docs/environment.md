@@ -21,6 +21,7 @@ keys are explained in [Configuration](configuration.md).
 | `AUTHKIT_PRESET_BRAND_PRIMARY_COLOR` |
 | `AUTHKIT_PRESET_BRAND_HOVER_COLOR` |
 | `AUTHKIT_PRESET_CODE_INPUT` |
+| `AUTHKIT_PRESET_CODE_ENGINE` |
 
 ## Apply changes
 

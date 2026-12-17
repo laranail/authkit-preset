@@ -49,11 +49,9 @@
                         <form method="POST" action="{{ route('password.confirm.code.store') }}" class="mt-4 space-y-4">
                             @csrf
                             <x-laranail-authkit-preset::label for="code" value="{{ __('laranail/authkit-preset::messages.password_confirmation.code') }}" />
-                            <x-laranail-otp::input
+                            <x-laranail-authkit-preset::code-input
                                 id="code"
                                 name="code"
-                                :variant="\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputVariant()"
-                                :groups="\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::codeInputGroups()"
                                 :error="$errors->first('code')"
                                 autosubmit
                             />
