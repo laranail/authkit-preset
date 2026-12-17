@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Changed -- code fields use `laranail/otp`
 
 - The pages that ask for a six-digit code (the emailed code on the confirm-password and locked-session
@@ -402,7 +404,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
   route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
-[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/laranail/authkit-preset/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/laranail/authkit-preset/compare/v0.3.2...v0.4.0
 [0.2.0]: https://github.com/laranail/authkit-preset/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/laranail/authkit-preset/releases/tag/v0.1.0
