@@ -34,6 +34,8 @@ afterEach(function (): void {
 
 it('loads the published route entry and its mount file and serves the published forms', function (): void {
     $this->get(route('login'))->assertOk()->assertSee('name="email"', false);
-    $this->actingAs(User::factory()->create())->get(route('user-profile-information.edit'))->assertOk();
+    $this->withSession(['auth.password_confirmed_at' => time()])
+        ->actingAs(User::factory()->create())
+        ->get(route('user-profile-information.edit'))->assertOk();
     expect(app('router')->has('laranail-auth.user-email-change.confirm'))->toBeTrue();
 });

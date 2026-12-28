@@ -59,6 +59,7 @@ it('renders the profile page on a secondary mount', function (): void {
     $admin = User::factory()->create();
 
     signedInOn($this, 'admin', $admin)
+        ->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('laranail-auth.admin.user-profile-information.edit'))
         ->assertOk();
 });

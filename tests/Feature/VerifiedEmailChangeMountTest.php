@@ -30,7 +30,7 @@ it('keeps published forms mail links and redirects on the current guard without 
     $admin = User::factory()->create();
     $primaryName = 'laranail-auth.user-profile-information.';
     $adminName = 'laranail-auth.admin.user-profile-information.';
-    $this->actingAs($primary, 'web')->actingAs($admin, 'admin');
+    $this->withSession(['auth.password_confirmed_at' => time()])->actingAs($primary, 'web')->actingAs($admin, 'admin');
     $form = $this->presetForm($this->get(route($adminName . 'edit'))->assertOk()->getContent(), 'email');
     expect($form['action'])->toBe(route($adminName . 'update'));
     $this->{$form['method']}($form['action'], [...$form['fields'], 'email' => 'admin-new@example.test'])->assertRedirect()->assertSessionHasNoErrors();
