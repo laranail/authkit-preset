@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Providers;
 
+use Closure;
 use LogicException;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Fortify;
 use Illuminate\Routing\Router;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Cache\RateLimiting\Limit;
 use Simtabi\Laranail\Package\Tools\Package;
 use Simtabi\Laranail\AuthKit\Preset\Support;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
 use Simtabi\Laranail\AuthKit\Preset\Commands\InstallCommand;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 use Simtabi\Laranail\Package\Tools\Support\Routing\BareRouteNameAliases;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\OptionalSocialButtons;
@@ -73,7 +78,7 @@ class PresetServiceProvider extends PackageServiceProvider
         // Fortify retains its profile action as a singleton. Resolve the email link at call time
         // so its injected service cannot keep another request's guard or mutate shared config.
         $this->app->when(\Simtabi\Laranail\AuthKit\Services\EmailChange::class)
-            ->needs(\Illuminate\Contracts\Config\Repository::class)
+            ->needs(ConfigRepository::class)
             ->give(fn ($app): Support\EmailChangeConfiguration => new Support\EmailChangeConfiguration(
                 $app['config'],
                 $app['url'],
@@ -141,6 +146,7 @@ class PresetServiceProvider extends PackageServiceProvider
         $this->loadTranslations();
         $this->registerFortifyViews();
         $this->resolveBareRouteNames();
+        $this->registerRateLimiters();
 
         $this->loadRoutes();
 
@@ -179,6 +185,64 @@ class PresetServiceProvider extends PackageServiceProvider
     {
         Blade::component(OptionalSocialButtons::class, self::COMPONENT_NAMESPACE . '::social-buttons');
         Blade::component(DeprecatedSocialButtons::class, 'authkit-social-buttons');
+    }
+
+    /**
+     * Named limiters for the preset's authenticated credential checks.
+     *
+     * A bare `throttle:n,m` shares one counter across every route in the same request signature:
+     * authenticated routes all count against the account and guest routes all count against the
+     * client IP. These names are vendor-scoped and each one returns both an account limit and a
+     * client-IP limit with explicit keys, so an endpoint cannot spend another endpoint's budget
+     * and one account cannot exhaust another account's allowance from the same address. An
+     * application can tune `laranail.authkit-preset.throttles.*` without replacing the limiter.
+     */
+    private function registerRateLimiters(): void
+    {
+        $limiter = $this->app->make(RateLimiter::class);
+
+        foreach ([
+            'password-confirmation'     => ['password_confirmation', 5, 10, 1],
+            'password-update'           => ['password_update', 5, 10, 1],
+            'two-factor-begin'          => ['two_factor_begin', 10, 20, 1],
+            'two-factor-confirm'        => ['two_factor_confirm', 5, 10, 1],
+            'two-factor-disable'        => ['two_factor_disable', 5, 10, 1],
+            'two-factor-recovery-codes' => ['two_factor_recovery_codes', 5, 10, 1],
+            'two-factor-challenge'      => ['two_factor_challenge', 5, 5, 1],
+        ] as $name => [$endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes]) {
+            $limiter->for(
+                'laranail-authkit-preset-' . $name,
+                $this->endpointLimit($endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes),
+            );
+        }
+    }
+
+    /** @return Closure(Request): list<Limit> */
+    private function endpointLimit(string $endpoint, int $maxAttempts, int $perIpMaxAttempts, int $decayMinutes): Closure
+    {
+        return function (Request $request) use ($endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes): array {
+            $config = $this->app->make(ConfigRepository::class);
+            $budget = $config->get('laranail.authkit-preset.throttles.' . $endpoint, []);
+            $budget = is_array($budget) ? $budget : [];
+
+            $userAttempts = max(1, (int) ($budget['max_attempts'] ?? $maxAttempts));
+            $ipAttempts = max(1, (int) ($budget['per_ip_max_attempts'] ?? $perIpMaxAttempts));
+            $minutes = max(1, (int) ($budget['decay_minutes'] ?? $decayMinutes));
+
+            $limits = [
+                Limit::perMinutes($minutes, $ipAttempts)
+                    ->by('authkit-preset:' . $endpoint . ':ip:' . ($request->ip() ?? 'unknown')),
+            ];
+
+            $user = $request->user();
+
+            if ($user instanceof Authenticatable) {
+                $limits[] = Limit::perMinutes($minutes, $userAttempts)
+                    ->by('authkit-preset:' . $endpoint . ':user:' . Support\AuthPreset::guardForCurrentRoute() . ':' . (string) $user->getAuthIdentifier());
+            }
+
+            return $limits;
+        };
     }
 
     private function registerFortifyViews(): void

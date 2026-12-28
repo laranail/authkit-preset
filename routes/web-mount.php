@@ -21,7 +21,6 @@ use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
 use Laravel\Passkeys\Http\Controllers\PasskeyLoginController;
-use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
 use Laravel\Passkeys\Http\Controllers\PasskeyConfirmationController;
 use Laravel\Passkeys\Http\Controllers\PasskeyRegistrationController;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ValidateCaptcha;
@@ -45,7 +44,7 @@ Route::prefix($prefix)
             Route::get('/two-factor/challenge', [TwoFactorController::class, 'challenge'])
                 ->name('two-factor.challenge');
             Route::post('/two-factor/challenge', [TwoFactorController::class, 'verifyChallenge'])
-                ->middleware('throttle:5,1')
+                ->middleware('throttle:laranail-authkit-preset-two-factor-challenge')
                 ->name('two-factor.challenge.verify');
         }
 
@@ -96,6 +95,7 @@ if (Features::enabled(Features::updatePasswords())) {
                 ->name('user-password.edit');
 
             Route::put('/user/password', [Auth\UpdatePasswordController::class, 'update'])
+                ->middleware('throttle:laranail-authkit-preset-password-update')
                 ->name('user-password.update');
         });
 }
@@ -125,10 +125,18 @@ if (Features::enabled(Features::twoFactorAuthentication())) {
         ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, 'password.confirm'])
         ->group(function (): void {
             Route::get('/user/two-factor', [TwoFactorController::class, 'index'])->name('user-two-factor.index');
-            Route::post('/user/two-factor', [TwoFactorController::class, 'begin'])->name('user-two-factor.begin');
-            Route::post('/user/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:5,1')->name('user-two-factor.confirm');
-            Route::post('/user/two-factor/disable', [TwoFactorController::class, 'disable'])->middleware('throttle:5,1')->name('user-two-factor.disable');
-            Route::post('/user/two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('user-two-factor.recovery-codes');
+            Route::post('/user/two-factor', [TwoFactorController::class, 'begin'])
+                ->middleware('throttle:laranail-authkit-preset-two-factor-begin')
+                ->name('user-two-factor.begin');
+            Route::post('/user/two-factor/confirm', [TwoFactorController::class, 'confirm'])
+                ->middleware('throttle:laranail-authkit-preset-two-factor-confirm')
+                ->name('user-two-factor.confirm');
+            Route::post('/user/two-factor/disable', [TwoFactorController::class, 'disable'])
+                ->middleware('throttle:laranail-authkit-preset-two-factor-disable')
+                ->name('user-two-factor.disable');
+            Route::post('/user/two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])
+                ->middleware('throttle:laranail-authkit-preset-two-factor-recovery-codes')
+                ->name('user-two-factor.recovery-codes');
         });
 }
 
@@ -192,10 +200,11 @@ if (Features::enabled(Features::emailVerification())) {
 Route::prefix($prefix)
     ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard])
     ->group(function (): void {
-        Route::get('/user/confirm-password', [ConfirmablePasswordController::class, 'show'])
+        Route::get('/user/confirm-password', [Auth\ConfirmPasswordController::class, 'show'])
             ->name('password.confirm');
 
-        Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])
+        Route::post('/user/confirm-password', [Auth\ConfirmPasswordController::class, 'store'])
+            ->middleware('throttle:laranail-authkit-preset-password-confirmation')
             ->name('password.confirm.store');
 
         // Or with an emailed code, for an account with no password of its own. AuthKit's own
