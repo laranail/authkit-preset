@@ -106,9 +106,9 @@ class InstallCommand extends PackageToolsInstallCommand
         $needsModel = ($wantsApi || $wantsPasskeys || $wantsEmailVerification || $wantsTwoFactorAuthentication) && ! $this->isStepSkipped('model');
 
         if (! $this->input->isInteractive() && ! $this->isStepSkipped('model')) {
-            $authModel = $this->resolveAuthModel(wantsApi: $wantsApi || $wantsTwoFactorAuthentication, wantsPasskeys: $wantsPasskeys);
+            $authModel = $this->resolveAuthModel(wantsApi: $wantsApi || $wantsTwoFactorAuthentication, wantsPasskeys: $wantsPasskeys, wantsEmailVerification: $wantsEmailVerification);
         } elseif ($needsModel && $authModel === null) {
-            $authModel = $this->resolveAuthModel(wantsApi: $wantsApi || $wantsTwoFactorAuthentication, wantsPasskeys: $wantsPasskeys);
+            $authModel = $this->resolveAuthModel(wantsApi: $wantsApi || $wantsTwoFactorAuthentication, wantsPasskeys: $wantsPasskeys, wantsEmailVerification: $wantsEmailVerification);
         } elseif (! $needsModel) {
             $authModel = null;
         }
@@ -283,9 +283,9 @@ class InstallCommand extends PackageToolsInstallCommand
         return $descriptions;
     }
 
-    private function resolveAuthModel(bool $wantsApi, bool $wantsPasskeys, bool $promptWithoutFeatures = false): ?string
+    private function resolveAuthModel(bool $wantsApi, bool $wantsPasskeys, bool $wantsEmailVerification = false, bool $promptWithoutFeatures = false): ?string
     {
-        if (! $promptWithoutFeatures && ! $wantsApi && ! $wantsPasskeys) {
+        if (! $promptWithoutFeatures && ! $wantsApi && ! $wantsPasskeys && ! $wantsEmailVerification) {
             return null;
         }
 
@@ -296,7 +296,7 @@ class InstallCommand extends PackageToolsInstallCommand
                 return null;
             }
 
-            $this->error(string: 'Sanctum and passkeys require an Eloquent authentication model. No Eloquent auth provider was found in config/auth.php.');
+            $this->error(string: 'Authentication features require an Eloquent authentication model. No Eloquent auth provider was found in config/auth.php.');
 
             return null;
         }
@@ -406,6 +406,11 @@ class InstallCommand extends PackageToolsInstallCommand
             $contents = $this->addModelImport(contents: $contents, import: 'Simtabi\\Laranail\\AuthKit\\PasskeyAuthenticatable');
             $contents = $this->addModelInterface(contents: $contents, className: $className, interface: 'PasskeyUser');
             $contents = $this->addModelTrait(contents: $contents, className: $className, trait: 'PasskeyAuthenticatable');
+        }
+
+        if ($wantsEmailVerification) {
+            $contents = $this->addModelImport(contents: $contents, import: 'Illuminate\\Contracts\\Auth\\MustVerifyEmail');
+            $contents = $this->addModelInterface(contents: $contents, className: $className, interface: 'MustVerifyEmail');
         }
 
         if (file_put_contents(filename: $file, data: $contents) === false) {
