@@ -14,4 +14,9 @@ class RegisterController extends AbstractRegisterController
     {
         return view(view: AuthPreset::view(page: 'register'));
     }
+
+    protected function guard(): string
+    {
+        return AuthPreset::guardForCurrentRoute();
+    }
 }

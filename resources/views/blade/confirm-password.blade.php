@@ -5,7 +5,7 @@
                 <h1 class="text-2xl font-bold tracking-tight text-gray-900">{{ __('laranail/authkit-preset::messages.password_confirmation.title') }}</h1>
                 <p class="mt-2 text-sm text-gray-600">{{ __('laranail/authkit-preset::messages.password_confirmation.intro') }}</p>
 
-                <form method="POST" action="{{ route('password.confirm.store') }}" class="mt-6 space-y-4">
+                <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.confirm.store')) }}" class="mt-6 space-y-4">
                     @csrf
                     <x-laranail-authkit-preset::label for="password" value="{{ __('laranail/authkit-preset::messages.password_confirmation.password') }}" />
                     <x-laranail-authkit-preset::input
@@ -38,7 +38,7 @@
                         </p>
                     @endif
 
-                    <form method="POST" action="{{ route('password.confirm.code') }}" class="mt-4">
+                    <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.confirm.code')) }}" class="mt-4">
                         @csrf
                         <button type="submit" class="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50">
                             {{ __('laranail/authkit-preset::messages.password_confirmation.send_code') }}
@@ -46,7 +46,7 @@
                     </form>
 
                     @if (session('status') === 'confirm-code-sent' || $errors->has('code'))
-                        <form method="POST" action="{{ route('password.confirm.code.store') }}" class="mt-4 space-y-4">
+                        <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.confirm.code.store')) }}" class="mt-4 space-y-4">
                             @csrf
                             <x-laranail-authkit-preset::label for="code" value="{{ __('laranail/authkit-preset::messages.password_confirmation.code') }}" />
                             <x-laranail-authkit-preset::code-input

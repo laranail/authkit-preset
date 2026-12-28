@@ -11,9 +11,12 @@ use Illuminate\Routing\Router;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Blade;
 use Simtabi\Laranail\Package\Tools\Package;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Support;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Simtabi\Laranail\AuthKit\Preset\Actions\CreateNewUser;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
 use Simtabi\Laranail\AuthKit\Preset\Commands\InstallCommand;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
@@ -117,6 +120,27 @@ class PresetServiceProvider extends PackageServiceProvider
         // place. Point it at the same destination the rest of this package uses.
         config()->set('fortify.home', Support\AuthPreset::afterLoginRedirect());
         config()->set('passkeys.redirect', Support\AuthPreset::afterLoginRedirect());
+        config()->set('passkeys.guard', Support\AuthPreset::guard());
+
+        // Fortify binds StatefulGuard once to config('fortify.guard') -- the primary guard -- so
+        // Fortify's ConfirmablePasswordController validated an additional mount's confirmation
+        // attempt against the wrong population. Resolve the guard from the active route instead.
+        $this->app->bind(StatefulGuard::class, function ($app): StatefulGuard {
+            $guard = $app->make(AuthFactory::class)->guard(Support\AuthPreset::guardForCurrentRoute());
+
+            if (! $guard instanceof StatefulGuard) {
+                throw new LogicException(sprintf(
+                    'The [%s] guard used by laranail/authkit-preset routes must be a stateful guard.',
+                    Support\AuthPreset::guardForCurrentRoute(),
+                ));
+            }
+
+            return $guard;
+        });
+
+        // Registration on an additional mount creates and validates against that guard's provider
+        // model, not the primary model AuthKit's create-user action resolves by default.
+        Fortify::createUsersUsing(CreateNewUser::class);
 
         // Hand the core's Turnstile rule over only while this package is actually protecting the
         // unauthenticated forms, which it does through ValidateCaptcha on register, login,
@@ -157,6 +181,13 @@ class PresetServiceProvider extends PackageServiceProvider
 
             if (is_string($host) && filter_var($host, FILTER_VALIDATE_IP) !== false) {
                 config()->set('passkeys.relying_party_id', 'localhost');
+            }
+
+            // Fortify copies this in register(), before an application or test bootstrap has
+            // necessarily set app.key. Passkeys refuses a null secret when generating options.
+            $secret = config(key: 'passkeys.user_handle_secret');
+            if (! is_string($secret) || $secret === '') {
+                config()->set('passkeys.user_handle_secret', (string) config(key: 'app.key'));
             }
 
             // Applied to the whole web group rather than to this package's routes alone, because

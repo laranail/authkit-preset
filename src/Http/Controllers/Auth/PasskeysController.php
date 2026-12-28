@@ -18,7 +18,7 @@ class PasskeysController
         return view(AuthPreset::view('passkeys'), [
             // getAttribute() is what `->passkeys` resolves through (Model::__get delegates to it), so
             // this is the same relation read, written in a form the analyser can follow.
-            'passkeys' => $this->authenticatedUserModel($request)->getAttribute('passkeys'),
+            'passkeys' => $this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute())->getAttribute('passkeys'),
         ]);
     }
 }

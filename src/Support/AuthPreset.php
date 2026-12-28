@@ -6,7 +6,9 @@ namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
 use LogicException;
 use InvalidArgumentException;
+use Illuminate\Database\Eloquent\Model;
 use Simtabi\Laranail\AuthKit\Preset\Features;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
 
 class AuthPreset
@@ -43,6 +45,64 @@ class AuthPreset
         }
 
         return self::guard();
+    }
+
+    /**
+     * The Eloquent model class behind a guard's configured provider, or null when it has none.
+     *
+     * Additional mounts can serve a distinct user population -- staff on an `admin` guard with an
+     * `Admin` model beside customers on `web` -- so anything that creates or looks up a user on a
+     * mount has to follow the guard's provider rather than the package's primary user model.
+     */
+    public static function modelForGuard(string $guard): ?string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $provider = config(key: "auth.guards.{$guard}.provider");
+        if (! is_string($provider) || $provider === '') {
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            $provider = config(key: 'auth.defaults.provider');
+        }
+
+        if (! is_string($provider) || $provider === '') {
+            return null;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $model = config(key: "auth.providers.{$provider}.model");
+
+        return is_string($model) && $model !== '' ? $model : null;
+    }
+
+    /**
+     * Whether a passkey's owner belongs to the population served by the given guard.
+     *
+     * Passkey rows store only an id, and two guards can have populations with overlapping ids.
+     * Checking the model as well keeps a credential from one population from signing into the
+     * account holding the same id in another.
+     */
+    public static function passkeyBelongsToGuard(\Laravel\Passkeys\Passkey $passkey, string $guard): bool
+    {
+        $model = self::modelForGuard($guard);
+        if ($model === null) {
+            return false;
+        }
+
+        $owner = $passkey->getRelationValue('user');
+
+        return is_object($owner) && $owner instanceof $model;
+    }
+
+    /**
+     * Whether a passkey belongs to the exact account authenticated on the current mount.
+     *
+     * Model::is() compares the table/connection as well as the key, so an admin and a customer
+     * holding the same id on separate providers are not treated as the same owner.
+     */
+    public static function passkeyOwnedByUser(\Laravel\Passkeys\Passkey $passkey, Authenticatable $user): bool
+    {
+        $owner = $passkey->getRelationValue('user');
+
+        return $owner instanceof Model && $user instanceof Model && $owner->is($user);
     }
 
     public static function webPrefix(): string
