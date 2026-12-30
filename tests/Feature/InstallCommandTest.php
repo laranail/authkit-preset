@@ -154,6 +154,12 @@ it('selects the configured Eloquent model and supports explicit non-interactive 
     $inputProperty->getValue($command)->setInteractive(false);
 
     expect($resolver->invoke($command, false, true))->toBe(User::class);
+
+    // Email verification alone still needs the model configured so MustVerifyEmail can be added.
+    $inputProperty->setValue($command, new ArrayInput([], $command->getDefinition()));
+    $inputProperty->getValue($command)->setInteractive(false);
+
+    expect($resolver->invoke($command, false, false, true))->toBe(User::class);
 });
 
 it('adds Sanctum and passkey support to a selected model only once', function (): void {
@@ -193,6 +199,60 @@ PHP
         expect($configurator->invoke($command, $modelPath, 'User', true, true))->toBeTrue()
             ->and(mb_substr_count(file_get_contents($modelPath), 'use Laravel\\Sanctum\\HasApiTokens;'))->toBe(1)
             ->and(mb_substr_count(file_get_contents($modelPath), 'use PasskeyAuthenticatable;'))->toBe(1);
+    } finally {
+        unlink($modelPath);
+    }
+});
+
+it('adds MustVerifyEmail to the selected model once while preserving existing imports and interfaces', function (): void {
+    // Issue #91: --email-verification installed the feature but never added the interface
+    // Laravel's SendEmailVerificationNotification listener checks for, leaving it silently inert.
+    $command = Artisan::all()['laranail::authkit-preset.install'];
+    $reflection = new ReflectionClass(InstallCommand::class);
+    $configurator = $reflection->getMethod('configureModelFile');
+    $modelPath = tempnam(sys_get_temp_dir(), 'authkit-preset-model-');
+
+    file_put_contents(
+        $modelPath,
+        <<<'PHP'
+<?php
+
+namespace Modules\Accounts\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+
+class User extends Authenticatable implements ExistingInterface, AnotherInterface
+{
+    use HasApiTokens;
+
+    use Notifiable;
+}
+PHP
+    );
+
+    try {
+        expect($configurator->invoke($command, $modelPath, 'User', false, false, true))->toBeTrue();
+
+        $contents = file_get_contents($modelPath);
+
+        expect($contents)
+            ->toContain('use Illuminate\\Contracts\\Auth\\MustVerifyEmail;')
+            ->toContain('use Illuminate\\Notifications\\Notifiable;')
+            ->toContain('use Laravel\\Sanctum\\HasApiTokens;')
+            ->toContain('class User extends Authenticatable implements ExistingInterface, AnotherInterface, MustVerifyEmail')
+            ->toContain('    use HasApiTokens;')
+            ->toContain('    use Notifiable;');
+
+        expect($configurator->invoke($command, $modelPath, 'User', false, false, true))->toBeTrue();
+
+        $contentsAfterSecondRun = file_get_contents($modelPath);
+
+        expect($contentsAfterSecondRun)->toBe($contents)
+            ->and(mb_substr_count($contentsAfterSecondRun, 'use Illuminate\\Contracts\\Auth\\MustVerifyEmail;'))->toBe(1)
+            ->and(mb_substr_count($contentsAfterSecondRun, 'MustVerifyEmail'))->toBe(2)
+            ->and(mb_substr_count($contentsAfterSecondRun, 'class User extends'))->toBe(1);
     } finally {
         unlink($modelPath);
     }
