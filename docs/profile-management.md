@@ -14,9 +14,11 @@ each mount: the profile page and every email-change action require a fresh passw
 | `POST /auth/user/email-change/resend` | Send a fresh proof to the pending address, invalidating the previous proof. |
 | `DELETE /auth/user/email-change` | Cancel the pending change and keep the active address. |
 
-The current email and verification state stay active until the new address is proved. Confirming
-the change is a credential change in the core: AuthKit revokes tokens, signs out the account's other
-browsers, clears the remember token and sends a security notice to the replaced address. The form
+The current email and verification state stay active until the new address is proved. What a
+confirmed change does to tokens, other browsers, the remember token and the old address is decided by
+the installed `laranail/authkit`. Revoking them is part of authkit's step-up fix
+([authkit#148](https://github.com/laranail/authkit/issues/148)), which authkit 0.5.2 does not
+include. The form
 shows the active address in the email field and the pending address separately. Saving an unchanged
 email while editing the name leaves an existing pending change intact. To replace the pending
 address, submit another new address; to discard it, use Cancel email change.

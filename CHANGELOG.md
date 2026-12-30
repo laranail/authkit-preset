@@ -7,6 +7,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- The passkey browser client follows only same-origin redirects, so an off-origin or `javascript:`
+  target reloads the page instead (#90).
+- `--email-verification` now adds `MustVerifyEmail` to the authentication model. Without it Laravel's
+  `verified` middleware admitted unverified users (#91).
+- Additional guard mounts use their own guard for password confirmation, logout, registration and
+  passkeys (#92). A password confirmation made for one guard or account no longer satisfies another
+  mount, and `password.confirm` on an additional mount redirects to that mount's page. A passkey is
+  accepted only when the mount guard's provider loads its owner.
+- Password confirmation, password update and two-factor routes have their own per-account and per-IP
+  limiters, and wrong passwords and codes count toward account lockout (#93).
+- The profile and email-change routes require `password.confirm`
+  ([authkit#148](https://github.com/laranail/authkit/issues/148)).
+
+### Changed
+
+- The profile page now asks for a password confirmation first, including when someone follows an
+  email-change link.
+- A locked account can no longer confirm or change its password, or use a two-factor code, until the
+  lock ends or the password is reset.
+- The two-factor routes use named limiters (`laranail-authkit-preset-*`), with budgets under
+  `laranail.authkit-preset.throttles`.
+- Re-running the installer warns when `resources/js/passkeys.js` differs from the shipped file, and
+  `--force` backs it up and replaces it (#94).
+
+### Upgrading
+
+- Run the installer with `--passkeys --force` (or copy the file) to update the passkey client, then
+  rebuild assets.
+- Republish any published route files and views; the copies keep the old behaviour.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

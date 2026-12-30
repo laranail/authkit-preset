@@ -1,6 +1,6 @@
 # Email verification
 
-Enable verification with `--email-verification` or `Features::emailVerification()`. The user model must implement Laravel's `MustVerifyEmail` contract; otherwise the notification and verified state cannot operate as expected. Configure mail before presenting the verification prompt.
+Enable verification with `--email-verification` or `Features::emailVerification()`. The user model must implement Laravel's `MustVerifyEmail` contract; otherwise the notification and verified state cannot operate as expected. The installer adds the contract to the model you select when email verification is enabled. Configure mail before presenting the verification prompt.
 
 The preset registers these authenticated routes beneath `/auth` by default:
 

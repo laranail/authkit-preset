@@ -19,6 +19,16 @@ The login page displays a passkey action when this feature is enabled; the brows
 
 Authenticated users manage credentials at `GET /auth/user/passkeys` (`user-passkeys.index`). This route uses the configured web middleware and `auth:<AUTHKIT_PRESET_GUARD>`, then the page lists passkeys, registers a named credential, and deletes one through the canonical Fortify endpoints. It is registered only when `Features::passkeys()` is enabled. Passkey management is not exposed through the preset API route file, and passkey login does not issue a Sanctum token.
 
+The preset's browser client follows a `redirect` from those endpoints only when it stays on the
+current origin; anything else reloads the page.
+
+## Updating the browser client
+
+`resources/js/passkeys.js` is a copy in your application, so upgrading the package does not change
+it. Run the installer again with `--passkeys`: when your copy differs from the shipped one it warns
+and leaves it alone. Add `--force` to back it up to `passkeys.js.bak` and replace it, then rebuild
+assets. `--force` also overwrites other installed files, so preview with `--dry-run` first.
+
 ## Relying-party configuration
 
 Set the relying-party ID and allowed origins in `config/fortify.php`. `APP_URL`, the browser origin, TLS certificate, and relying-party ID must agree; a production credential cannot be used from an unrelated local origin. Keep the Vite entry and CSRF meta tag in the Blade layout, because deletion uses an authenticated CSRF-protected request.

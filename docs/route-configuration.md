@@ -28,6 +28,24 @@ Both keys are optional and default to `<guard>/<web prefix>` and `<guard>.`. The
 `config/auth.php`. Every mount requires the same route file rather than duplicating it, so a route
 added for one population cannot be forgotten for the others.
 
+On every mount, password confirmation, logout, registration and the passkey ceremonies use that
+mount's guard and its provider's model. `password.confirm` on an additional mount redirects to that
+mount's own confirmation page.
+
+With more than one mount, a password confirmation counts only for the guard and account that gave
+it. The package adds a middleware to the `web` group that stamps each confirmation made on a mounted
+route and hides one stamped for someone else, so moving between populations asks for the password
+again. A confirmation recorded by a route outside the mounts carries no stamp and counts on every mount,
+as it did before. Your
+own routes behind `password.confirm`, and packages that read the timestamp outside the mounts, still
+see Laravel's single session value.
+
+Password reset on every mount still uses Fortify's one password broker, and the guest redirect for a
+signed-out visitor still goes to the primary mount's login page.
+
+Published route files and published views are copies. Republish them (or merge the changes) to get
+the per-mount controllers, links and confirmation middleware.
+
 `GET /dashboard` is the exception: it sits outside the prefix at a bare path, so it belongs to the
 primary mount only. A second population registering it again would claim the same URI behind its own
 guard and take the page away from the first; additional populations get a prefixed dashboard instead.
