@@ -11,9 +11,23 @@ const showError = (element, error) => {
     element.hidden = false;
 };
 
+// Only follow a redirect that stays on this origin; anything else (another
+// host, a javascript: URL, an unparseable value) falls back to a reload.
+const sameOriginUrl = (target) => {
+    try {
+        const url = new URL(target, window.location.origin);
+
+        return url.origin === window.location.origin ? url.href : null;
+    } catch {
+        return null;
+    }
+};
+
 const handleSuccess = (response) => {
-    if (response?.redirect) {
-        window.location.assign(response.redirect);
+    const redirect = response?.redirect ? sameOriginUrl(response.redirect) : null;
+
+    if (redirect) {
+        window.location.assign(redirect);
 
         return;
     }
@@ -78,10 +92,12 @@ const initializeManagement = (element) => {
     };
 
     const confirmWithPassword = async (input, error) => {
-        error.hidden = true;
+        if (error) {
+            error.hidden = true;
+        }
 
-        if (!input.value) {
-            input.focus();
+        if (!input?.value) {
+            input?.focus();
 
             throw new Error('Confirm your password before changing your passkeys.');
         }
@@ -141,16 +157,30 @@ const initializeManagement = (element) => {
 
     element.querySelectorAll('[data-passkey-delete]').forEach((button) => {
         button.addEventListener('click', async () => {
+            if (!deletionDialog) {
+                return;
+            }
+
             passkeyToDelete = button;
-            deletionConfirmationError.hidden = true;
+
+            if (deletionConfirmationError) {
+                deletionConfirmationError.hidden = true;
+            }
+
             deletionDialog.showModal();
-            deletionPasswordInput.focus();
+            deletionPasswordInput?.focus();
         });
     });
 
-    deletionCancelButton?.addEventListener('click', () => deletionDialog.close());
+    deletionCancelButton?.addEventListener('click', () => deletionDialog?.close());
 
     deletionConfirmButton?.addEventListener('click', async () => {
+        if (!passkeyToDelete?.dataset.passkeyDeleteUrl) {
+            showError(deletionConfirmationError, new Error('Choose a passkey to remove.'));
+
+            return;
+        }
+
         deletionConfirmButton.disabled = true;
 
         try {
