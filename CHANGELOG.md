@@ -24,6 +24,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Breaking:** `laranail/authkit` is required at `^0.6` (was `^0.5.1`). The README's repositories
+  block now lists `laranail/otp`, which AuthKit and this package both require.
 - The profile page now asks for a password confirmation first, including when someone follows an
   email-change link.
 - A locked account can no longer confirm or change its password, or use a two-factor code, until the
@@ -35,6 +37,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Upgrading
 
+- Read AuthKit's upgrading guide for 0.6 first. API tokens are now held to their abilities, so an
+  API client needs `user:read`, `user:update-profile` or `user:update-password` for the routes it
+  calls, and tokens issued under other ability names must be reissued. Run `php artisan migrate`.
 - Run the installer with `--passkeys --force` (or copy the file) to update the passkey client, then
   rebuild assets.
 - Republish any published route files and views; the copies keep the old behaviour.

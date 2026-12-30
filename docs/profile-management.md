@@ -16,9 +16,8 @@ each mount: the profile page and every email-change action require a fresh passw
 
 The current email and verification state stay active until the new address is proved. What a
 confirmed change does to tokens, other browsers, the remember token and the old address is decided by
-the installed `laranail/authkit`. Revoking them is part of authkit's step-up fix
-([authkit#148](https://github.com/laranail/authkit/issues/148)), which authkit 0.5.2 does not
-include. The form
+`laranail/authkit`: 0.6 revokes every API token, and ends other sessions on the database session
+driver ([authkit#148](https://github.com/laranail/authkit/issues/148)). The form
 shows the active address in the email field and the pending address separately. Saving an unchanged
 email while editing the name leaves an existing pending change intact. To replace the pending
 address, submit another new address; to discard it, use Cancel email change.

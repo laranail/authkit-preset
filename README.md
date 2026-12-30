@@ -21,6 +21,7 @@ the whole transitive closure:
     {"type": "vcs", "url": "https://github.com/laranail/authkit.git"},
     {"type": "vcs", "url": "https://github.com/laranail/console.git"},
     {"type": "vcs", "url": "https://github.com/laranail/enumerator.git"},
+    {"type": "vcs", "url": "https://github.com/laranail/otp.git"},
     {"type": "vcs", "url": "https://github.com/laranail/package-tools.git"},
     {"type": "vcs", "url": "https://github.com/laranail/captcha.git"},
     {"type": "vcs", "url": "https://github.com/laranail/db-tools.git"},
@@ -37,8 +38,7 @@ php artisan laranail::authkit-preset.install
 ```
 
 See [installation](docs/installation.md) for the full walkthrough. The preset requires AuthKit
-`^0.2`, the release whose decorator seams and two-factor contract its browser flows resolve. See
-[profile management](docs/profile-management.md).
+`^0.6`. See [profile management](docs/profile-management.md).
 
 ## Quick start guide and usage
 
