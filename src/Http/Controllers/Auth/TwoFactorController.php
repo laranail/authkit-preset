@@ -6,6 +6,7 @@ namespace Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
 
 use BaconQrCode\Writer;
 use Illuminate\View\View;
+use ReflectionMethod;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -83,7 +84,7 @@ final class TwoFactorController
         $this->lockout->assertUnlocked($user, $guard);
 
         if (! $twoFactor->verifyStepUp($user, $request->string('code')->toString())) {
-            $this->refuseCode($user, $guard);
+            $this->refuseCode($user, $guard, $this->coreCountsFailures());
 
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
         }
@@ -102,7 +103,7 @@ final class TwoFactorController
         $this->lockout->assertUnlocked($user, $guard);
 
         if (! $twoFactor->verifyStepUp($user, $request->string('code')->toString())) {
-            $this->refuseCode($user, $guard);
+            $this->refuseCode($user, $guard, $this->coreCountsFailures());
 
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
         }
@@ -142,10 +143,17 @@ final class TwoFactorController
             $this->lockout->assertUnlocked($user, $pendingGuard);
         }
 
-        if ($user === null || ! $twoFactor->verifyChallenge($user, $request->string('code')->toString())) {
+        // A core that counts failures itself also takes the guard to count them on.
+        $arguments = [$user, $request->string('code')->toString()];
+
+        if ($this->coreCountsFailures()) {
+            $arguments[] = $pendingGuard;
+        }
+
+        if ($user === null || ! $twoFactor->verifyChallenge(...$arguments)) {
             if ($user !== null) {
                 $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
-                $this->refuseCode($user, $pendingGuard);
+                $this->refuseCode($user, $pendingGuard, $this->coreCountsFailures());
             }
 
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
@@ -168,13 +176,26 @@ final class TwoFactorController
      * Count a refused TOTP or recovery code toward the account's lockout, and turn the configured
      * limit into the same 429 a locked password check answers.
      */
-    private function refuseCode(\Illuminate\Contracts\Auth\Authenticatable $user, string $guard): void
+    private function refuseCode(\Illuminate\Contracts\Auth\Authenticatable $user, string $guard, bool $counted = false): void
     {
-        $retryAfter = $this->lockout->recordFailure($user, $guard);
+        $retryAfter = $counted
+            ? $this->lockout->retryAfter($user, $guard)
+            : $this->lockout->recordFailure($user, $guard);
 
         if ($retryAfter > 0) {
             throw $this->lockout->lockedException($retryAfter);
         }
+    }
+
+    /**
+     * Whether the installed authkit already counts a wrong challenge or step-up code toward the
+     * lockout. From the release that does, `verifyChallenge()` also takes the guard, and counting
+     * here as well would lock the account at half the configured limit. Enrolment confirmation is
+     * not counted by the core either way.
+     */
+    private function coreCountsFailures(): bool
+    {
+        return new ReflectionMethod(TwoFactorAuthenticationInterface::class, 'verifyChallenge')->getNumberOfParameters() > 2;
     }
 
     private function qrCodeSvg(string $url): string

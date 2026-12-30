@@ -38,7 +38,8 @@ class UpdatePasswordController extends PasswordController
         } catch (ValidationException $exception) {
             // Only a wrong current password is a credential guess; a weak replacement password or a
             // mismatched confirmation is a form error and must not count toward a lockout.
-            if ($user instanceof Authenticatable && array_key_exists('current_password', $exception->errors())) {
+            if ($user instanceof Authenticatable && $request->filled('current_password')
+                && array_key_exists('current_password', $exception->errors())) {
                 $retryAfter = $this->lockout->recordFailure($user, $guard);
 
                 if ($retryAfter > 0) {

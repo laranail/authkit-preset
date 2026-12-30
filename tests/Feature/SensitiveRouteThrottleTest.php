@@ -239,6 +239,40 @@ it('counts failed password confirmation and password update toward account locko
     expect($lockout->retryAfter($other, 'web'))->toBeGreaterThan(0);
 });
 
+it('does not count an empty current password toward account lockout', function (): void {
+    config(['laranail.authkit.lockout.max_attempts' => 1]);
+    $new = TestCredentials::password('new');
+
+    $this->actingAs($this->user)->from(route('user-password.edit'))
+        ->put(route('user-password.update'), [
+            'current_password'      => '',
+            'password'              => $new,
+            'password_confirmation' => $new,
+        ])
+        ->assertRedirect(route('user-password.edit'))
+        ->assertSessionHasErrorsIn(errorBag: 'updatePassword', keys: ['current_password']);
+
+    expect(app(AccountLockoutInterface::class)->retryAfter($this->user, 'web'))->toBe(0);
+});
+
+it('counts one refused two-factor code once toward account lockout', function (): void {
+    config(['laranail.authkit.lockout.max_attempts' => 2]);
+    enrollSensitiveRouteTwoFactor($this->user);
+    $invalid = 'AAAAAAAAAA-BBBBBBBBBB';
+
+    $this->actingAs($this->user)->withSession(['auth.password_confirmed_at' => time()])
+        ->from(route('user-two-factor.index'))
+        ->post(route('user-two-factor.disable'), ['code' => $invalid])
+        ->assertRedirect(route('user-two-factor.index'))
+        ->assertSessionHasErrors('code');
+
+    expect(app(AccountLockoutInterface::class)->retryAfter($this->user, 'web'))->toBe(0);
+
+    $this->from(route('user-two-factor.index'))
+        ->post(route('user-two-factor.disable'), ['code' => $invalid])
+        ->assertTooManyRequests();
+});
+
 it('throttles repeated failed two-factor confirmations and accepts a valid code afterwards', function (): void {
     $twoFactor = app(TwoFactorAuthentication::class);
     $secret = $twoFactor->begin($this->user)['secret'];
