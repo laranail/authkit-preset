@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Illuminate\Contracts\Auth\StatefulGuard;
 use Laravel\Fortify\FortifyServiceProvider;
+use Illuminate\Contracts\Auth\StatefulGuard;
 
 /**
  * Package discovery registers providers by package name, so laranail/authkit-preset comes before

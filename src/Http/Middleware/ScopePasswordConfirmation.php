@@ -6,8 +6,8 @@ namespace Simtabi\Laranail\AuthKit\Preset\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 
 /**

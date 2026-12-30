@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
 
+use ReflectionMethod;
 use BaconQrCode\Writer;
 use Illuminate\View\View;
-use ReflectionMethod;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -143,14 +143,20 @@ final class TwoFactorController
             $this->lockout->assertUnlocked($user, $pendingGuard);
         }
 
-        // A core that counts failures itself also takes the guard to count them on.
-        $arguments = [$user, $request->string('code')->toString()];
+        $verified = false;
 
-        if ($this->coreCountsFailures()) {
-            $arguments[] = $pendingGuard;
+        if ($user !== null) {
+            // A core that counts failures itself also takes the guard to count them on.
+            $arguments = [$user, $request->string('code')->toString()];
+
+            if ($this->coreCountsFailures()) {
+                $arguments[] = $pendingGuard;
+            }
+
+            $verified = $twoFactor->verifyChallenge(...$arguments);
         }
 
-        if ($user === null || ! $twoFactor->verifyChallenge(...$arguments)) {
+        if (! $verified) {
             if ($user !== null) {
                 $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
                 $this->refuseCode($user, $pendingGuard, $this->coreCountsFailures());
