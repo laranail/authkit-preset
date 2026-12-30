@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Workbench\App\Models\User;
+use Illuminate\Console\OutputStyle;
 use Illuminate\Support\Facades\Artisan;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Simtabi\Laranail\AuthKit\Preset\Commands\InstallCommand;
 
 it('offers one feature selection with API, passkeys, and bot protection choices', function (): void {
@@ -326,6 +328,103 @@ it('installs the passkey browser client and app entrypoint idempotently', functi
         unlink($packagePath);
         unlink($appJsPath);
         unlink($passkeysJsPath);
+        rmdir(dirname($appJsPath));
+        rmdir(dirname(dirname($appJsPath)));
+        rmdir($directory);
+    }
+});
+
+it('replaces an outdated passkey browser client with force and backs up the previous copy', function (): void {
+    $command = Artisan::all()['laranail::authkit-preset.install'];
+    $output = new BufferedOutput;
+    $command->setOutput(new OutputStyle(new ArrayInput([]), $output));
+    $reflection = new ReflectionClass(InstallCommand::class);
+    $installer = $reflection->getMethod('installPasskeyFrontend');
+    $directory = dirname(__DIR__, 2) . '/.tmp-passkey-frontend-' . uniqid();
+    $packagePath = $directory . '/package.json';
+    $appJsPath = $directory . '/resources/js/app.js';
+    $passkeysJsPath = $directory . '/resources/js/passkeys.js';
+    $outdated = "// outdated vulnerable client\nwindow.location = params.get('redirect');\n";
+    $shipped = file_get_contents(dirname(__DIR__, 2) . '/resources/js/passkeys.js');
+
+    mkdir(dirname($appJsPath), 0755, true);
+    file_put_contents($packagePath, "{\n    \"private\": true,\n    \"dependencies\": {\"@laravel/passkeys\": \"^0.2.0\"}\n}\n");
+    file_put_contents($appJsPath, "import './passkeys';\n");
+    file_put_contents($passkeysJsPath, $outdated);
+
+    try {
+        expect($installer->invoke($command, $packagePath, $appJsPath, $passkeysJsPath, true))->toBeTrue()
+            ->and(file_get_contents($passkeysJsPath))->toBe($shipped)
+            ->and(file_get_contents($passkeysJsPath . '.bak'))->toBe($outdated)
+            ->and($output->fetch())->toContain('Replaced the outdated passkey browser client')
+            ->toContain($passkeysJsPath . '.bak');
+    } finally {
+        array_map('unlink', glob($directory . '/resources/js/*') ?: []);
+        unlink($packagePath);
+        rmdir(dirname($appJsPath));
+        rmdir(dirname(dirname($appJsPath)));
+        rmdir($directory);
+    }
+});
+
+it('warns without replacing a differing passkey browser client unless force is requested', function (): void {
+    $command = Artisan::all()['laranail::authkit-preset.install'];
+    $output = new BufferedOutput;
+    $command->setOutput(new OutputStyle(new ArrayInput([]), $output));
+    $reflection = new ReflectionClass(InstallCommand::class);
+    $installer = $reflection->getMethod('installPasskeyFrontend');
+    $directory = dirname(__DIR__, 2) . '/.tmp-passkey-frontend-' . uniqid();
+    $packagePath = $directory . '/package.json';
+    $appJsPath = $directory . '/resources/js/app.js';
+    $passkeysJsPath = $directory . '/resources/js/passkeys.js';
+    $outdated = "// outdated vulnerable client\n";
+
+    mkdir(dirname($appJsPath), 0755, true);
+    file_put_contents($packagePath, "{\n    \"private\": true,\n    \"dependencies\": {\"@laravel/passkeys\": \"^0.2.0\"}\n}\n");
+    file_put_contents($appJsPath, "import './passkeys';\n");
+    file_put_contents($passkeysJsPath, $outdated);
+
+    try {
+        expect($installer->invoke($command, $packagePath, $appJsPath, $passkeysJsPath))->toBeFalse()
+            ->and(file_get_contents($passkeysJsPath))->toBe($outdated)
+            ->and(file_exists($passkeysJsPath . '.bak'))->toBeFalse()
+            ->and($output->fetch())
+            ->toContain('differs from the version shipped')
+            ->toContain('--force');
+    } finally {
+        array_map('unlink', glob($directory . '/resources/js/*') ?: []);
+        unlink($packagePath);
+        rmdir(dirname($appJsPath));
+        rmdir(dirname(dirname($appJsPath)));
+        rmdir($directory);
+    }
+});
+
+it('leaves an identical passkey browser client untouched without warning', function (): void {
+    $command = Artisan::all()['laranail::authkit-preset.install'];
+    $output = new BufferedOutput;
+    $command->setOutput(new OutputStyle(new ArrayInput([]), $output));
+    $reflection = new ReflectionClass(InstallCommand::class);
+    $installer = $reflection->getMethod('installPasskeyFrontend');
+    $directory = dirname(__DIR__, 2) . '/.tmp-passkey-frontend-' . uniqid();
+    $packagePath = $directory . '/package.json';
+    $appJsPath = $directory . '/resources/js/app.js';
+    $passkeysJsPath = $directory . '/resources/js/passkeys.js';
+    $shipped = file_get_contents(dirname(__DIR__, 2) . '/resources/js/passkeys.js');
+
+    mkdir(dirname($appJsPath), 0755, true);
+    file_put_contents($packagePath, "{\n    \"private\": true,\n    \"dependencies\": {\"@laravel/passkeys\": \"^0.2.0\"}\n}\n");
+    file_put_contents($appJsPath, "import './passkeys';\n");
+    file_put_contents($passkeysJsPath, $shipped);
+
+    try {
+        expect($installer->invoke($command, $packagePath, $appJsPath, $passkeysJsPath, true))->toBeFalse()
+            ->and(file_get_contents($passkeysJsPath))->toBe($shipped)
+            ->and(file_exists($passkeysJsPath . '.bak'))->toBeFalse()
+            ->and($output->fetch())->toBe('');
+    } finally {
+        array_map('unlink', glob($directory . '/resources/js/*') ?: []);
+        unlink($packagePath);
         rmdir(dirname($appJsPath));
         rmdir(dirname(dirname($appJsPath)));
         rmdir($directory);

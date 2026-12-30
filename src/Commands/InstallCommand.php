@@ -133,7 +133,7 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         if ($wantsPasskeys && $this->shouldRunStep('passkeys', __('laranail/authkit-preset::installer.passkeys'))) {
-            $this->installPasskeyFrontend();
+            $this->installPasskeyFrontend(force: (bool) $this->option(key: 'force'));
         }
 
         // laranail/authkit turns account lockout on by default and fails sign-in closed without its
@@ -525,7 +525,7 @@ class InstallCommand extends PackageToolsInstallCommand
         return true;
     }
 
-    private function installPasskeyFrontend(?string $packagePath = null, ?string $appJsPath = null, ?string $passkeysJsPath = null): bool
+    private function installPasskeyFrontend(?string $packagePath = null, ?string $appJsPath = null, ?string $passkeysJsPath = null, bool $force = false): bool
     {
         $packagePath ??= base_path(path: 'package.json');
         $appJsPath ??= base_path(path: 'resources/js/app.js');
@@ -549,15 +549,37 @@ class InstallCommand extends PackageToolsInstallCommand
 
         $sourcePath = __DIR__ . '/../../resources/js/passkeys.js';
 
-        if (! file_exists(filename: $passkeysJsPath) && file_exists(filename: $sourcePath)) {
+        if (file_exists(filename: $sourcePath)) {
             $directory = dirname(path: $passkeysJsPath);
 
-            if (! is_dir(filename: $directory)) {
-                mkdir(directory: $directory, permissions: 0755, recursive: true);
-            }
+            if (! file_exists(filename: $passkeysJsPath)) {
+                if (! is_dir(filename: $directory)) {
+                    mkdir(directory: $directory, permissions: 0755, recursive: true);
+                }
 
-            copy(from: $sourcePath, to: $passkeysJsPath);
-            $changed = true;
+                copy(from: $sourcePath, to: $passkeysJsPath);
+                $changed = true;
+            } else {
+                $shipped = file_get_contents(filename: $sourcePath);
+                $installed = file_get_contents(filename: $passkeysJsPath);
+
+                if ($shipped !== false && $installed !== false && $shipped !== $installed) {
+                    if ($force) {
+                        $backupPath = $this->passkeysBackupPath(path: $passkeysJsPath);
+
+                        if (! copy(from: $passkeysJsPath, to: $backupPath)) {
+                            $this->warn(string: "Could not back up the existing passkey browser client [{$passkeysJsPath}], so it was not replaced. Back it up manually and re-run with --force.");
+                        } elseif (copy(from: $sourcePath, to: $passkeysJsPath)) {
+                            $changed = true;
+                            $this->warn(string: "Replaced the outdated passkey browser client [{$passkeysJsPath}] with the current package version. The previous copy was backed up to [{$backupPath}].");
+                        } else {
+                            $this->warn(string: "Could not replace the outdated passkey browser client [{$passkeysJsPath}]. Copy [{$sourcePath}] over it manually.");
+                        }
+                    } else {
+                        $this->warn(string: "The passkey browser client [{$passkeysJsPath}] differs from the version shipped by laranail/authkit-preset and may be outdated or contain security fixes. Back up your changes, then delete it or re-run the installer with --force to replace it.");
+                    }
+                }
+            }
         }
 
         $import = "import './passkeys';";
@@ -581,6 +603,25 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         return $changed;
+    }
+
+    private function passkeysBackupPath(string $path): string
+    {
+        $backupPath = $path . '.bak';
+
+        if (! file_exists(filename: $backupPath)) {
+            return $backupPath;
+        }
+
+        $suffix = date('YmdHis');
+        $candidate = "{$backupPath}.{$suffix}";
+        $counter = 1;
+
+        while (file_exists(filename: $candidate)) {
+            $candidate = "{$backupPath}.{$suffix}." . ++$counter;
+        }
+
+        return $candidate;
     }
 
     /** @param array<int, string> $features */
