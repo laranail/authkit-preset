@@ -20,11 +20,9 @@ use Illuminate\Support\Facades\Route;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
-use Laravel\Passkeys\Http\Controllers\PasskeyLoginController;
-use Laravel\Passkeys\Http\Controllers\PasskeyConfirmationController;
-use Laravel\Passkeys\Http\Controllers\PasskeyRegistrationController;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ValidateCaptcha;
 use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ResolvePasskeyGuard;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RequireUnlockedSession;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth\TwoFactorController;
 use Laravel\Fortify\Http\Controllers\VerifyEmailController as FortifyVerifyEmailController;
@@ -260,24 +258,24 @@ Route::prefix($prefix)
 
 if (Features::enabled(Features::passkeys())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'guest:' . $guard, 'throttle:10,1'])
+        ->middleware([...AuthPreset::webMiddleware(), 'guest:' . $guard, ResolvePasskeyGuard::class, 'throttle:10,1'])
         ->group(function (): void {
-            Route::get('/passkeys/login/options', [PasskeyLoginController::class, 'index'])
+            Route::get('/passkeys/login/options', [Auth\PasskeyLoginController::class, 'index'])
                 ->name('passkey.login-options');
 
-            Route::post('/passkeys/login', [PasskeyLoginController::class, 'store'])
+            Route::post('/passkeys/login', [Auth\PasskeyLoginController::class, 'store'])
                 ->name('passkey.login');
         });
 
     // The confirmation ceremony is how a user satisfies password.confirm with a passkey, so it
     // cannot itself sit behind password.confirm.
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, 'throttle:10,1'])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, ResolvePasskeyGuard::class, 'throttle:10,1'])
         ->group(function (): void {
-            Route::get('/passkeys/confirm/options', [PasskeyConfirmationController::class, 'index'])
+            Route::get('/passkeys/confirm/options', [Auth\PasskeyConfirmationController::class, 'index'])
                 ->name('passkey.confirm-options');
 
-            Route::post('/passkeys/confirm', [PasskeyConfirmationController::class, 'store'])
+            Route::post('/passkeys/confirm', [Auth\PasskeyConfirmationController::class, 'store'])
                 ->name('passkey.confirm');
         });
 
@@ -288,18 +286,19 @@ if (Features::enabled(Features::passkeys())) {
         ->middleware(array_values(array_filter([
             ...AuthPreset::webMiddleware(),
             'auth:' . $guard,
+            ResolvePasskeyGuard::class,
             RequireUnlockedSession::class,
             config('fortify-options.passkeys.confirmPassword', true) ? 'password.confirm' : null,
             'throttle:10,1',
         ])))
         ->group(function (): void {
-            Route::get('/user/passkeys/options', [PasskeyRegistrationController::class, 'index'])
+            Route::get('/user/passkeys/options', [Auth\PasskeyRegistrationController::class, 'index'])
                 ->name('passkey.registration-options');
 
-            Route::post('/user/passkeys', [PasskeyRegistrationController::class, 'store'])
+            Route::post('/user/passkeys', [Auth\PasskeyRegistrationController::class, 'store'])
                 ->name('passkey.store');
 
-            Route::delete('/user/passkeys/{passkey}', [PasskeyRegistrationController::class, 'destroy'])
+            Route::delete('/user/passkeys/{passkey}', [Auth\PasskeyRegistrationController::class, 'destroy'])
                 ->name('passkey.destroy');
         });
 }
