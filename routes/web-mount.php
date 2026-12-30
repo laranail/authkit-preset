@@ -101,8 +101,11 @@ if (Features::enabled(Features::updatePasswords())) {
 }
 
 if (Features::enabled(Features::updateProfileInformation())) {
+    // Profile changes can start an email change, which changes how the account signs in. A fresh
+    // password confirmation is required before showing or changing either, as it is for passkeys,
+    // two-factor management and browser sessions.
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, 'password.confirm'])
         ->group(function (): void {
             Route::get('/user/profile-information', [Auth\UpdateProfileInformationController::class, 'create'])
                 ->name('user-profile-information.edit');

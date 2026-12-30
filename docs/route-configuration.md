@@ -8,7 +8,7 @@ Set `AUTHKIT_PRESET_ROUTES_MODE=published` only after publishing the routes and 
 
 ## Guards and middleware
 
-Guest web pages use the configured `web` middleware list plus `guest:<AUTHKIT_PRESET_GUARD>`. Logout, profile, password update, passkey management, verification prompt, and verification actions use the same web middleware plus `auth:<guard>`. API routes ship from `laranail/authkit` and use `laranail.authkit.api.middleware` (`api`, `throttle:60,1` by default); protected API account routes use the configured token guards (`sanctum` by default).
+Guest web pages use the configured `web` middleware list plus `guest:<AUTHKIT_PRESET_GUARD>`. Logout, profile, password update, passkey management, verification prompt, and verification actions use the same web middleware plus `auth:<guard>`; profile and email-change routes also require `password.confirm`. API routes ship from `laranail/authkit` and use `laranail.authkit.api.middleware` (`api`, `throttle:60,1` by default); protected API account routes use the configured token guards (`sanctum` by default).
 
 The package also registers `GET /dashboard`, independent of the web prefix, with the web middleware and `auth:<guard>`. It is a basic authenticated view and not a substitute for application authorization; replace or remove it when it does not suit the application.
 
