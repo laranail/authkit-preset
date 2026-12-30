@@ -409,8 +409,17 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         if ($wantsEmailVerification) {
-            $contents = $this->addModelImport(contents: $contents, import: 'Illuminate\\Contracts\\Auth\\MustVerifyEmail');
-            $contents = $this->addModelInterface(contents: $contents, className: $className, interface: 'MustVerifyEmail');
+            // A model may already import something else under that short name, usually the
+            // framework's trait. A second import would not compile, so name the contract in full.
+            $interface = 'MustVerifyEmail';
+
+            if (preg_match(pattern: '/^use\\s+(?!Illuminate\\\\Contracts\\\\Auth\\\\MustVerifyEmail\\s*;)[^;]*\\\\MustVerifyEmail\\s*;/m', subject: $contents) === 1) {
+                $interface = '\\Illuminate\\Contracts\\Auth\\MustVerifyEmail';
+            } else {
+                $contents = $this->addModelImport(contents: $contents, import: 'Illuminate\\Contracts\\Auth\\MustVerifyEmail');
+            }
+
+            $contents = $this->addModelInterface(contents: $contents, className: $className, interface: $interface);
         }
 
         if (file_put_contents(filename: $file, data: $contents) === false) {

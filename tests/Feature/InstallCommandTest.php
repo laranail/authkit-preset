@@ -260,6 +260,29 @@ PHP
     }
 });
 
+it('names the MustVerifyEmail contract in full when the short name is already taken', function (): void {
+    $command = Artisan::all()['laranail::authkit-preset.install'];
+    $configurator = (new ReflectionClass(InstallCommand::class))->getMethod('configureModelFile');
+    $modelPath = tempnam(sys_get_temp_dir(), 'authkit-preset-model-');
+
+    file_put_contents($modelPath, "<?php\n\nnamespace App\\Models;\n\nuse Illuminate\\Auth\\MustVerifyEmail;\nuse Illuminate\\Foundation\\Auth\\User as Authenticatable;\n\nclass User extends Authenticatable\n{\n    use MustVerifyEmail;\n}\n");
+
+    try {
+        expect($configurator->invoke($command, $modelPath, 'User', false, false, true))->toBeTrue();
+
+        $contents = file_get_contents($modelPath);
+
+        expect($contents)
+            ->not->toContain('use Illuminate\\Contracts\\Auth\\MustVerifyEmail;')
+            ->toContain('implements \\Illuminate\\Contracts\\Auth\\MustVerifyEmail');
+
+        expect($configurator->invoke($command, $modelPath, 'User', false, false, true))->toBeTrue()
+            ->and(file_get_contents($modelPath))->toBe($contents);
+    } finally {
+        unlink($modelPath);
+    }
+});
+
 it('adds the authkit-preset Blade source to app.css only once', function (): void {
     $command = Artisan::all()['laranail::authkit-preset.install'];
     $reflection = new ReflectionClass(InstallCommand::class);
