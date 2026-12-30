@@ -13,10 +13,10 @@
 
     <div
         data-passkey-management
-        data-passkey-registration-options-url="{{ route('passkey.registration-options') }}"
-        data-passkey-registration-url="{{ route('passkey.store') }}"
-        data-passkey-delete-url-template="{{ route('passkey.destroy', ['passkey' => '__PASSKEY__']) }}"
-        data-password-confirmation-url="{{ route('password.confirm.store') }}"
+        data-passkey-registration-options-url="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('passkey.registration-options')) }}"
+        data-passkey-registration-url="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('passkey.store')) }}"
+        data-passkey-delete-url-template="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('passkey.destroy'), ['passkey' => '__PASSKEY__']) }}"
+        data-password-confirmation-url="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.confirm.store')) }}"
     >
         <div class="mb-8 rounded-md border border-gray-200 p-4">
             <h3 class="text-lg font-semibold text-gray-900">{{ __('laranail/authkit-preset::messages.passkeys.add_title') }}</h3>
@@ -67,7 +67,7 @@
                             class="text-sm font-semibold text-red-600 hover:text-red-500"
                             data-passkey-delete
                             data-passkey-id="{{ $passkey->id }}"
-                            data-passkey-delete-url="{{ route('passkey.destroy', ['passkey' => $passkey]) }}"
+                            data-passkey-delete-url="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('passkey.destroy'), ['passkey' => $passkey]) }}"
                         >
                             Remove
                         </button>

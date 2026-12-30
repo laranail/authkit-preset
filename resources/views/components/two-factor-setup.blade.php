@@ -1,7 +1,7 @@
 {{--
     Authenticator setup as a modal: scan a QR code (or type the key), enter the first code, activate.
 
-    <x-laranail-authkit-preset::two-factor-setup :qr-code-svg="$qrCodeSvg" :secret="$secret" :action="route('user-two-factor.confirm')" :cancel-url="route('user-two-factor.index')" />
+    <x-laranail-authkit-preset::two-factor-setup :qr-code-svg="$qrCodeSvg" :secret="$secret" :action="route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('user-two-factor.confirm'))" :cancel-url="route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('user-two-factor.index'))" />
 
     It composes the modal, steps, secret-key, code-input and alert components, so each can be reused on its
     own. `notice` is an optional warning shown above the buttons; say only what your application really does.

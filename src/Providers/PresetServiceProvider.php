@@ -4,22 +4,31 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Providers;
 
+use Closure;
 use LogicException;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Fortify;
 use Illuminate\Routing\Router;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Cache\RateLimiting\Limit;
 use Simtabi\Laranail\Package\Tools\Package;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Support;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Simtabi\Laranail\AuthKit\Preset\Actions\CreateNewUser;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
 use Simtabi\Laranail\AuthKit\Preset\Commands\InstallCommand;
+use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 use Simtabi\Laranail\Package\Tools\Support\Routing\BareRouteNameAliases;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\OptionalSocialButtons;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\DeprecatedSocialButtons;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ScopePasswordConfirmation;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\PreventAuthenticatedPageCaching;
 
 class PresetServiceProvider extends PackageServiceProvider
@@ -73,7 +82,7 @@ class PresetServiceProvider extends PackageServiceProvider
         // Fortify retains its profile action as a singleton. Resolve the email link at call time
         // so its injected service cannot keep another request's guard or mutate shared config.
         $this->app->when(\Simtabi\Laranail\AuthKit\Services\EmailChange::class)
-            ->needs(\Illuminate\Contracts\Config\Repository::class)
+            ->needs(ConfigRepository::class)
             ->give(fn ($app): Support\EmailChangeConfiguration => new Support\EmailChangeConfiguration(
                 $app['config'],
                 $app['url'],
@@ -117,6 +126,11 @@ class PresetServiceProvider extends PackageServiceProvider
         // place. Point it at the same destination the rest of this package uses.
         config()->set('fortify.home', Support\AuthPreset::afterLoginRedirect());
         config()->set('passkeys.redirect', Support\AuthPreset::afterLoginRedirect());
+        config()->set('passkeys.guard', Support\AuthPreset::guard());
+
+        // Registration on an additional mount creates and validates against that guard's provider
+        // model, not the primary model AuthKit's create-user action resolves by default.
+        Fortify::createUsersUsing(CreateNewUser::class);
 
         // Hand the core's Turnstile rule over only while this package is actually protecting the
         // unauthenticated forms, which it does through ValidateCaptcha on register, login,
@@ -141,6 +155,8 @@ class PresetServiceProvider extends PackageServiceProvider
         $this->loadTranslations();
         $this->registerFortifyViews();
         $this->resolveBareRouteNames();
+        $this->registerRateLimiters();
+        $this->bindStatefulGuard();
 
         $this->loadRoutes();
 
@@ -159,10 +175,44 @@ class PresetServiceProvider extends PackageServiceProvider
                 config()->set('passkeys.relying_party_id', 'localhost');
             }
 
+            // Fortify copies this in register(), before an application or test bootstrap has
+            // necessarily set app.key. Passkeys refuses a null secret when generating options.
+            $secret = config(key: 'passkeys.user_handle_secret');
+            if (! is_string($secret) || $secret === '') {
+                config()->set('passkeys.user_handle_secret', (string) config(key: 'app.key'));
+            }
+
             // Applied to the whole web group rather than to this package's routes alone, because
             // the pages that leak are the application's own -- a dashboard, an account page --
             // not the login form. The middleware returns early for a guest.
             $this->app->make('router')->pushMiddlewareToGroup('web', PreventAuthenticatedPageCaching::class);
+            $this->app->make('router')->pushMiddlewareToGroup('web', ScopePasswordConfirmation::class);
+        });
+    }
+
+    /**
+     * Fortify binds StatefulGuard to its single configured guard, so its password confirmation
+     * checked an additional mount's attempt against the primary population. On a mounted route the
+     * mount's guard is used; everywhere else Fortify's answer is kept.
+     *
+     * Bound at boot: package discovery registers this provider before Fortify, so a binding made in
+     * register() is overwritten by Fortify's own.
+     */
+    private function bindStatefulGuard(): void
+    {
+        $this->app->bind(StatefulGuard::class, static function ($app): StatefulGuard {
+            $name = Support\AuthPreset::mountGuardForCurrentRoute()
+                ?? $app->make(ConfigRepository::class)->get('fortify.guard');
+            $guard = $app->make(AuthFactory::class)->guard($name);
+
+            if (! $guard instanceof StatefulGuard) {
+                throw new LogicException(sprintf(
+                    'The [%s] guard used by laranail/authkit-preset routes must be a stateful guard.',
+                    (string) $name,
+                ));
+            }
+
+            return $guard;
         });
     }
 
@@ -179,6 +229,64 @@ class PresetServiceProvider extends PackageServiceProvider
     {
         Blade::component(OptionalSocialButtons::class, self::COMPONENT_NAMESPACE . '::social-buttons');
         Blade::component(DeprecatedSocialButtons::class, 'authkit-social-buttons');
+    }
+
+    /**
+     * Named limiters for the preset's authenticated credential checks.
+     *
+     * A bare `throttle:n,m` shares one counter across every route in the same request signature:
+     * authenticated routes all count against the account and guest routes all count against the
+     * client IP. These names are vendor-scoped and each one returns both an account limit and a
+     * client-IP limit with explicit keys, so an endpoint cannot spend another endpoint's budget
+     * and one account cannot exhaust another account's allowance from the same address. An
+     * application can tune `laranail.authkit-preset.throttles.*` without replacing the limiter.
+     */
+    private function registerRateLimiters(): void
+    {
+        $limiter = $this->app->make(RateLimiter::class);
+
+        foreach ([
+            'password-confirmation'     => ['password_confirmation', 5, 10, 1],
+            'password-update'           => ['password_update', 5, 10, 1],
+            'two-factor-begin'          => ['two_factor_begin', 10, 20, 1],
+            'two-factor-confirm'        => ['two_factor_confirm', 5, 10, 1],
+            'two-factor-disable'        => ['two_factor_disable', 5, 10, 1],
+            'two-factor-recovery-codes' => ['two_factor_recovery_codes', 5, 10, 1],
+            'two-factor-challenge'      => ['two_factor_challenge', 5, 5, 1],
+        ] as $name => [$endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes]) {
+            $limiter->for(
+                'laranail-authkit-preset-' . $name,
+                $this->endpointLimit($endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes),
+            );
+        }
+    }
+
+    /** @return Closure(Request): list<Limit> */
+    private function endpointLimit(string $endpoint, int $maxAttempts, int $perIpMaxAttempts, int $decayMinutes): Closure
+    {
+        return function (Request $request) use ($endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes): array {
+            $config = $this->app->make(ConfigRepository::class);
+            $budget = $config->get('laranail.authkit-preset.throttles.' . $endpoint, []);
+            $budget = is_array($budget) ? $budget : [];
+
+            $userAttempts = max(1, (int) ($budget['max_attempts'] ?? $maxAttempts));
+            $ipAttempts = max(1, (int) ($budget['per_ip_max_attempts'] ?? $perIpMaxAttempts));
+            $minutes = max(1, (int) ($budget['decay_minutes'] ?? $decayMinutes));
+
+            $limits = [
+                Limit::perMinutes($minutes, $ipAttempts)
+                    ->by('authkit-preset:' . $endpoint . ':ip:' . ($request->ip() ?? 'unknown')),
+            ];
+
+            $user = $request->user();
+
+            if ($user instanceof Authenticatable) {
+                $limits[] = Limit::perMinutes($minutes, $userAttempts)
+                    ->by('authkit-preset:' . $endpoint . ':user:' . Support\AuthPreset::guardForCurrentRoute() . ':' . (string) $user->getAuthIdentifier());
+            }
+
+            return $limits;
+        };
     }
 
     private function registerFortifyViews(): void

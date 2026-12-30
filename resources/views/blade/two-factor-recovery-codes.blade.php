@@ -9,7 +9,7 @@
             <li>{{ $code }}</li>
         @endforeach
     </ul>
-    <a href="{{ route('user-two-factor.index') }}" class="font-semibold text-indigo-600">Continue</a>
+    <a href="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('user-two-factor.index')) }}" class="font-semibold text-indigo-600">Continue</a>
             </div>
         </div>
     </div>

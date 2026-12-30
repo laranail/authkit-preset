@@ -6,7 +6,7 @@
         <p class="mt-2 text-sm text-gray-600">
             {{ __('laranail/authkit-preset::messages.register.have_account') }}
             @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::login()))
-                <a href="{{ route('login') }}" class="font-semibold text-indigo-600 hover:text-indigo-500">
+                <a href="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('login')) }}" class="font-semibold text-indigo-600 hover:text-indigo-500">
                     {{ __('laranail/authkit-preset::messages.register.sign_in') }}
                 </a>
             @endif
@@ -23,7 +23,7 @@
     @if (! $registrationPolicy->allows(\Simtabi\Laranail\AuthKit\Enums\RegistrationPath::Password))
         <p class="text-center text-sm text-gray-600" role="status">{{ __('laranail/authkit-preset::messages.registration_closed') }}</p>
     @else
-    <form method="POST" action="{{ route('register.store') }}" class="space-y-6">
+    <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('register.store')) }}" class="space-y-6">
         @csrf
 
         <div>

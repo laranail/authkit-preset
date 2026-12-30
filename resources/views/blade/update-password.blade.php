@@ -5,7 +5,7 @@
         <p class="mt-2 text-sm text-gray-600">Choose a new password for your account.</p>
     </div>
 
-    <form method="POST" action="{{ route('user-password.update') }}" class="space-y-6">
+    <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('user-password.update')) }}" class="space-y-6">
         @csrf
         @method('PUT')
 

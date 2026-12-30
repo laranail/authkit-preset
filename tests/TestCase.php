@@ -8,6 +8,7 @@ use Workbench\App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Laravel\Fortify\FortifyServiceProvider;
 use Laravel\Sanctum\SanctumServiceProvider;
+use Laravel\Passkeys\PasskeysServiceProvider;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Orchestra\Testbench\TestCase as OrchestraTestCase;
 use Simtabi\Laranail\Otp\Providers\OtpServiceProvider;
@@ -34,6 +35,7 @@ abstract class TestCase extends OrchestraTestCase
         return [
             FortifyServiceProvider::class,
             SanctumServiceProvider::class,
+            PasskeysServiceProvider::class,
             OtpServiceProvider::class,
             AuthKitServiceProvider::class,
             CaptchaServiceProvider::class,
@@ -85,6 +87,9 @@ abstract class TestCase extends OrchestraTestCase
             // authkit turns account lockout on by default, and every sign-in reads this table.
             dirname(__DIR__) . '/vendor/laranail/authkit/database/migrations/lockout',
             dirname(__DIR__) . '/vendor/laravel/sanctum/database/migrations',
+            // The second user population of the multi-guard tests. A migration, not a table made
+            // inside a test: DDL commits the test's transaction on MySQL.
+            dirname(__DIR__) . '/workbench/database/migrations',
         ]);
     }
 }
