@@ -28,6 +28,7 @@ use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
 use Simtabi\Laranail\Package\Tools\Support\Routing\BareRouteNameAliases;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\OptionalSocialButtons;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\DeprecatedSocialButtons;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ScopePasswordConfirmation;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\PreventAuthenticatedPageCaching;
 
 class PresetServiceProvider extends PackageServiceProvider
@@ -127,22 +128,6 @@ class PresetServiceProvider extends PackageServiceProvider
         config()->set('passkeys.redirect', Support\AuthPreset::afterLoginRedirect());
         config()->set('passkeys.guard', Support\AuthPreset::guard());
 
-        // Fortify binds StatefulGuard once to config('fortify.guard') -- the primary guard -- so
-        // Fortify's ConfirmablePasswordController validated an additional mount's confirmation
-        // attempt against the wrong population. Resolve the guard from the active route instead.
-        $this->app->bind(StatefulGuard::class, function ($app): StatefulGuard {
-            $guard = $app->make(AuthFactory::class)->guard(Support\AuthPreset::guardForCurrentRoute());
-
-            if (! $guard instanceof StatefulGuard) {
-                throw new LogicException(sprintf(
-                    'The [%s] guard used by laranail/authkit-preset routes must be a stateful guard.',
-                    Support\AuthPreset::guardForCurrentRoute(),
-                ));
-            }
-
-            return $guard;
-        });
-
         // Registration on an additional mount creates and validates against that guard's provider
         // model, not the primary model AuthKit's create-user action resolves by default.
         Fortify::createUsersUsing(CreateNewUser::class);
@@ -171,6 +156,7 @@ class PresetServiceProvider extends PackageServiceProvider
         $this->registerFortifyViews();
         $this->resolveBareRouteNames();
         $this->registerRateLimiters();
+        $this->bindStatefulGuard();
 
         $this->loadRoutes();
 
@@ -200,6 +186,33 @@ class PresetServiceProvider extends PackageServiceProvider
             // the pages that leak are the application's own -- a dashboard, an account page --
             // not the login form. The middleware returns early for a guest.
             $this->app->make('router')->pushMiddlewareToGroup('web', PreventAuthenticatedPageCaching::class);
+            $this->app->make('router')->pushMiddlewareToGroup('web', ScopePasswordConfirmation::class);
+        });
+    }
+
+    /**
+     * Fortify binds StatefulGuard to its single configured guard, so its password confirmation
+     * checked an additional mount's attempt against the primary population. On a mounted route the
+     * mount's guard is used; everywhere else Fortify's answer is kept.
+     *
+     * Bound at boot: package discovery registers this provider before Fortify, so a binding made in
+     * register() is overwritten by Fortify's own.
+     */
+    private function bindStatefulGuard(): void
+    {
+        $this->app->bind(StatefulGuard::class, static function ($app): StatefulGuard {
+            $name = Support\AuthPreset::mountGuardForCurrentRoute()
+                ?? $app->make(ConfigRepository::class)->get('fortify.guard');
+            $guard = $app->make(AuthFactory::class)->guard($name);
+
+            if (! $guard instanceof StatefulGuard) {
+                throw new LogicException(sprintf(
+                    'The [%s] guard used by laranail/authkit-preset routes must be a stateful guard.',
+                    (string) $name,
+                ));
+            }
+
+            return $guard;
         });
     }
 

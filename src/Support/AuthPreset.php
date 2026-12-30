@@ -31,6 +31,12 @@ class AuthPreset
 
     public static function guardForCurrentRoute(): string
     {
+        return self::mountGuardForCurrentRoute() ?? self::guard();
+    }
+
+    /** The guard of the mount serving this request, or null when the route belongs to no mount. */
+    public static function mountGuardForCurrentRoute(): ?string
+    {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         $name = request()->route()?->getName() ?? '';
 
@@ -44,7 +50,24 @@ class AuthPreset
             }
         }
 
-        return self::guard();
+        return null;
+    }
+
+    /**
+     * The `password.confirm` middleware for a mount.
+     *
+     * Laravel's middleware redirects to the bare `password.confirm` route, which is the primary
+     * mount's page and signs in against the primary guard. An additional mount has to name its own.
+     */
+    public static function confirmMiddleware(string $guard): string
+    {
+        foreach (self::mounts() as $mount) {
+            if ($mount['guard'] === $guard && ! $mount['primary']) {
+                return 'password.confirm:' . $mount['name'] . 'password.confirm';
+            }
+        }
+
+        return 'password.confirm';
     }
 
     /**
@@ -76,20 +99,30 @@ class AuthPreset
     /**
      * Whether a passkey's owner belongs to the population served by the given guard.
      *
-     * Passkey rows store only an id, and two guards can have populations with overlapping ids.
-     * Checking the model as well keeps a credential from one population from signing into the
-     * account holding the same id in another.
+     * Passkey rows store only an id, and two guards can have populations with overlapping ids. The
+     * guard signs in by id, so its own provider must load the very same row (connection, table and
+     * key) for that id. A class check is not enough: an `Admin` model that extends `User` is an
+     * `instanceof User`, and signing its id into the `web` guard would open another account.
      */
     public static function passkeyBelongsToGuard(\Laravel\Passkeys\Passkey $passkey, string $guard): bool
     {
-        $model = self::modelForGuard($guard);
-        if ($model === null) {
+        $owner = $passkey->getRelationValue('user');
+
+        if (! $owner instanceof Model || ! $owner instanceof Authenticatable) {
             return false;
         }
 
-        $owner = $passkey->getRelationValue('user');
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $name = config(key: "auth.guards.{$guard}.provider");
 
-        return is_object($owner) && $owner instanceof $model;
+        if (! is_string($name) || $name === '') {
+            return false;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $account = auth()->createUserProvider($name)?->retrieveById($owner->getAuthIdentifier());
+
+        return $account instanceof Model && $account->is($owner);
     }
 
     /**
@@ -188,7 +221,7 @@ class AuthPreset
      * Additional populations are configured under `guards` and each gets its own URL prefix and
      * route-name prefix, so `admin.login` sits beside `login` without either shadowing the other.
      *
-     * @return array<int, array{guard: string, prefix: string, name: string}>
+     * @return array<int, array{guard: string, prefix: string, name: string, primary: bool}>
      */
     public static function mounts(): array
     {

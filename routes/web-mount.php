@@ -103,7 +103,7 @@ if (Features::enabled(Features::updateProfileInformation())) {
     // password confirmation is required before showing or changing either, as it is for passkeys,
     // two-factor management and browser sessions.
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, 'password.confirm'])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, AuthPreset::confirmMiddleware($guard)])
         ->group(function (): void {
             Route::get('/user/profile-information', [Auth\UpdateProfileInformationController::class, 'create'])
                 ->name('user-profile-information.edit');
@@ -123,7 +123,7 @@ if (Features::enabled(Features::updateProfileInformation())) {
 
 if (Features::enabled(Features::twoFactorAuthentication())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, 'password.confirm'])
+        ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, AuthPreset::confirmMiddleware($guard)])
         ->group(function (): void {
             Route::get('/user/two-factor', [TwoFactorController::class, 'index'])->name('user-two-factor.index');
             Route::post('/user/two-factor', [TwoFactorController::class, 'begin'])
@@ -246,7 +246,7 @@ Route::prefix($prefix)
 // The browsers signed in to this account. Behind a fresh password confirmation, as managing two-factor
 // is: a hijacked session must not be able to sign its owner's other browsers out of the way.
 Route::prefix($prefix)
-    ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, 'password.confirm'])
+    ->middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, RequireUnlockedSession::class, AuthPreset::confirmMiddleware($guard)])
     ->group(function (): void {
         Route::get('/user/sessions', [Auth\BrowserSessionsController::class, 'index'])
             ->name('user-sessions.index');
@@ -288,7 +288,7 @@ if (Features::enabled(Features::passkeys())) {
             'auth:' . $guard,
             ResolvePasskeyGuard::class,
             RequireUnlockedSession::class,
-            config('fortify-options.passkeys.confirmPassword', true) ? 'password.confirm' : null,
+            config('fortify-options.passkeys.confirmPassword', true) ? AuthPreset::confirmMiddleware($guard) : null,
             'throttle:10,1',
         ])))
         ->group(function (): void {

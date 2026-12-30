@@ -382,3 +382,82 @@ it('confirms a passkey only when it belongs to the admin-mount user', function (
         ->assertSessionHas('auth.password_confirmed_at');
     $this->assertAuthenticatedAs($admin, 'admin');
 });
+
+it('does not let a primary-mount confirmation satisfy the admin mount', function (): void {
+    $webPassword = TestCredentials::password('web');
+    $web = User::factory()->create(['password' => Hash::make($webPassword)]);
+    $admin = multiGuardAdmin();
+
+    $this->withSession([
+        'login_web_' . sha1(SessionGuard::class)   => $web->getAuthIdentifier(),
+        'login_admin_' . sha1(SessionGuard::class) => $admin->getAuthIdentifier(),
+    ]);
+
+    $this->post(route('password.confirm.store'), ['password' => $webPassword])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('auth.password_confirmed_at');
+
+    $this->get(route('laranail-auth.admin.user-profile-information.edit'))
+        ->assertRedirect(route('laranail-auth.admin.password.confirm'));
+});
+
+it('lets an admin-mount confirmation satisfy the admin mount and not the primary one', function (): void {
+    $adminPassword = TestCredentials::password('admin');
+    $web = User::factory()->create();
+    $admin = multiGuardAdmin(['password' => Hash::make($adminPassword)]);
+
+    $this->withSession([
+        'login_web_' . sha1(SessionGuard::class)   => $web->getAuthIdentifier(),
+        'login_admin_' . sha1(SessionGuard::class) => $admin->getAuthIdentifier(),
+    ]);
+
+    $this->post(route('laranail-auth.admin.password.confirm.store'), ['password' => $adminPassword])
+        ->assertSessionHasNoErrors();
+
+    $this->get(route('laranail-auth.admin.user-profile-information.edit'))->assertOk();
+    $this->get(route('user-profile-information.edit'))->assertRedirect(route('password.confirm'));
+});
+
+it('does not carry a confirmation to another account on the same mount', function (): void {
+    $password = TestCredentials::password('admin');
+    $first = multiGuardAdmin(['password' => Hash::make($password)]);
+    $second = multiGuardAdmin(['email' => 'second@example.test']);
+    $key = 'login_admin_' . sha1(SessionGuard::class);
+
+    $this->withSession([$key => $first->getAuthIdentifier()])
+        ->post(route('laranail-auth.admin.password.confirm.store'), ['password' => $password])
+        ->assertSessionHasNoErrors();
+
+    $this->app['auth']->forgetGuards();
+
+    $this->withSession([$key => $second->getAuthIdentifier()])
+        ->get(route('laranail-auth.admin.user-profile-information.edit'))
+        ->assertRedirect(route('laranail-auth.admin.password.confirm'));
+});
+
+it('refuses an admin passkey on the primary mount when the admin model extends the user model', function (): void {
+    $admin = multiGuardAdmin();
+    $web = User::factory()->create();
+    expect($admin)->toBeInstanceOf(User::class)
+        ->and($web->getKey())->toBe($admin->getKey());
+
+    $adminPasskey = $admin->passkeys()->create([
+        'name'          => 'Admin Key',
+        'credential_id' => 'admin-credential',
+        'credential'    => ['public-key' => 'admin'],
+    ]);
+
+    $options = app(Laravel\Passkeys\Actions\GenerateVerificationOptions::class)();
+
+    $verify = Mockery::mock(VerifyPasskey::class);
+    $verify->shouldReceive('__invoke')->once()->andReturn($adminPasskey);
+    $this->app->instance(VerifyPasskey::class, $verify);
+
+    $this->withSession(['passkey.verification_options' => WebAuthn::toJson($options)])
+        ->postJson(route('passkey.login'), ['credential' => multiGuardAssertionPayload()])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('credential');
+
+    $this->assertGuest('web');
+    $this->assertGuest('admin');
+});
