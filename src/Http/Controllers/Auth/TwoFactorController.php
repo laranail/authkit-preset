@@ -15,6 +15,7 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
+use Simtabi\Laranail\AuthKit\Contracts\AccountLockoutInterface;
 use Simtabi\Laranail\AuthKit\Contracts\TwoFactorAuthenticationInterface;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
 
@@ -25,6 +26,7 @@ final class TwoFactorController
     public function __construct(
         private \Illuminate\Contracts\Auth\Factory $auth,
         private \Illuminate\Contracts\Events\Dispatcher $events,
+        private AccountLockoutInterface $lockout,
     ) {}
 
     public function index(Request $request, TwoFactorAuthenticationInterface $twoFactor): View
@@ -56,11 +58,19 @@ final class TwoFactorController
     public function confirm(Request $request, TwoFactorAuthenticationInterface $twoFactor): View
     {
         $request->validate(['code' => ['required', 'string', 'size:6', 'regex:/^\d{6}$/']]);
-        $codes = $twoFactor->confirm($this->authenticatedUser($request, AuthPreset::guardForCurrentRoute()), $request->string('code')->toString());
+        $guard = AuthPreset::guardForCurrentRoute();
+        $user = $this->authenticatedUser($request, $guard);
+        $this->lockout->assertUnlocked($user, $guard);
+
+        $codes = $twoFactor->confirm($user, $request->string('code')->toString());
 
         if ($codes === null) {
+            $this->refuseCode($user, $guard);
+
             throw ValidationException::withMessages(['code' => 'The authenticator code is invalid.']);
         }
+
+        $this->lockout->recordSuccess($user, $guard);
 
         return view(AuthPreset::view('two-factor-recovery-codes'), ['recoveryCodes' => $codes]);
     }
@@ -68,12 +78,17 @@ final class TwoFactorController
     public function disable(Request $request, TwoFactorAuthenticationInterface $twoFactor): RedirectResponse
     {
         $request->validate(['code' => ['required', 'string', 'min:6', 'max:21']]);
-        $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
+        $guard = AuthPreset::guardForCurrentRoute();
+        $user = $this->authenticatedUser($request, $guard);
+        $this->lockout->assertUnlocked($user, $guard);
 
-        if (! $twoFactor->verify($user, $request->string('code')->toString())) {
+        if (! $twoFactor->verifyStepUp($user, $request->string('code')->toString())) {
+            $this->refuseCode($user, $guard);
+
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
         }
 
+        $this->lockout->recordSuccess($user, $guard);
         $twoFactor->disable($user);
 
         return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-two-factor.index'))->with('status', 'two-factor-disabled');
@@ -82,11 +97,17 @@ final class TwoFactorController
     public function regenerateRecoveryCodes(Request $request, TwoFactorAuthenticationInterface $twoFactor): View
     {
         $request->validate(['code' => ['required', 'string', 'min:6', 'max:21']]);
-        $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
+        $guard = AuthPreset::guardForCurrentRoute();
+        $user = $this->authenticatedUser($request, $guard);
+        $this->lockout->assertUnlocked($user, $guard);
 
-        if (! $twoFactor->verify($user, $request->string('code')->toString())) {
+        if (! $twoFactor->verifyStepUp($user, $request->string('code')->toString())) {
+            $this->refuseCode($user, $guard);
+
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
         }
+
+        $this->lockout->recordSuccess($user, $guard);
 
         return view(AuthPreset::view('two-factor-recovery-codes'), [
             'recoveryCodes' => $twoFactor->rotateRecoveryCodes($user),
@@ -113,26 +134,47 @@ final class TwoFactorController
             return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'));
         }
 
-        $guard = $this->auth->guard($pending['guard']);
+        $pendingGuard = (string) $pending['guard'];
+        $guard = $this->auth->guard($pendingGuard);
         $user = $guard->getProvider()->retrieveById($pending['user_id']);
 
-        if ($user === null || ! $twoFactor->verify($user, $request->string('code')->toString())) {
+        if ($user !== null) {
+            $this->lockout->assertUnlocked($user, $pendingGuard);
+        }
+
+        if ($user === null || ! $twoFactor->verifyChallenge($user, $request->string('code')->toString())) {
             if ($user !== null) {
-                $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed($user::class, (string) $user->getAuthIdentifier(), $pending['guard']));
+                $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
+                $this->refuseCode($user, $pendingGuard);
             }
 
             throw ValidationException::withMessages(['code' => 'The authenticator or recovery code is invalid.']);
         }
 
+        $this->lockout->recordSuccess($user, $pendingGuard);
+
         // The pending sign-in is spent before the login, so a refusal there cannot be retried with
         // the same code. AuthKit's LoginUser signs in the way every other path does: it refuses a
         // disabled account, regenerates the session and dispatches SessionAuthenticated.
         $request->session()->forget(AuthKit::TWO_FACTOR_PENDING);
-        $login->execute($user, (string) $pending['guard'], (bool) ($pending['remember'] ?? false));
+        $login->execute($user, $pendingGuard, (bool) ($pending['remember'] ?? false));
         $request->session()->put('authkit.two_factor_verified', true);
-        $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pending['guard']));
+        $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
 
         return redirect()->intended(AuthPreset::afterLoginRedirect());
+    }
+
+    /**
+     * Count a refused TOTP or recovery code toward the account's lockout, and turn the configured
+     * limit into the same 429 a locked password check answers.
+     */
+    private function refuseCode(\Illuminate\Contracts\Auth\Authenticatable $user, string $guard): void
+    {
+        $retryAfter = $this->lockout->recordFailure($user, $guard);
+
+        if ($retryAfter > 0) {
+            throw $this->lockout->lockedException($retryAfter);
+        }
     }
 
     private function qrCodeSvg(string $url): string

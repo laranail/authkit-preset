@@ -7,13 +7,15 @@ With `Features::updatePasswords()` enabled, these authenticated web routes are r
 | `GET /auth/user/password` (`user-password.edit`)   | Renders the supplied password-update page.                                                   |
 | `PUT /auth/user/password` (`user-password.update`) | Requires the current password and accepts the replacement through authkit's Fortify action. |
 
-Both use the configured web middleware and `auth:<AUTHKIT_PRESET_GUARD>`. The Blade form must be CSRF-protected and submit the expected current-password, password, and password-confirmation fields. Publish it for presentation changes; change the Auth Kit action as well when adding application-specific password policy or persistence behavior.
+Both use the configured web middleware and `auth:<AUTHKIT_PRESET_GUARD>`. The password update submission is throttled by the named `laranail-authkit-preset-password-update` limiter, counted separately per account and per client IP, and a wrong current password counts toward Auth Kit's account lockout. The Blade form must be CSRF-protected and submit the expected current-password, password, and password-confirmation fields. Publish it for presentation changes; change the Auth Kit action as well when adding application-specific password policy or persistence behavior.
 
 ## Confirming the password
 
 Pages behind `password.confirm` send the holder to `GET /auth/user/confirm-password` first. Besides
 the password, that page offers an emailed code, for an account with no password of its own (one a
-provider created) or a holder without it to hand:
+provider created) or a holder without it to hand. Password confirmation is throttled by the named
+`laranail-authkit-preset-password-confirmation` limiter per account and per client IP, and a wrong
+password counts toward Auth Kit's account lockout:
 
 | Route | Behavior |
 |---|---|

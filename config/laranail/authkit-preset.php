@@ -116,6 +116,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sensitive route throttles
+    |--------------------------------------------------------------------------
+    |
+    | Named limiters for authenticated credential checks: password confirmation, password update,
+    | and two-factor management. Each endpoint has its own counter, and every request is counted
+    | against both a per-account budget (`max_attempts`) and a per-client-IP budget
+    | (`per_ip_max_attempts`), in the same `decay_minutes` window. A guest route such as the
+    | sign-in challenge has no account, so only its per-IP budget applies.
+    |
+    */
+
+    'throttles' => [
+        'password_confirmation'     => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'password_update'           => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_begin'          => ['max_attempts' => 10, 'per_ip_max_attempts' => 20, 'decay_minutes' => 1],
+        'two_factor_confirm'        => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_disable'        => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_recovery_codes' => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_challenge'      => ['max_attempts' => 5, 'per_ip_max_attempts' => 5, 'decay_minutes' => 1],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Code Input
     |--------------------------------------------------------------------------
     |
