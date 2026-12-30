@@ -87,6 +87,9 @@ abstract class TestCase extends OrchestraTestCase
             // authkit turns account lockout on by default, and every sign-in reads this table.
             dirname(__DIR__) . '/vendor/laranail/authkit/database/migrations/lockout',
             dirname(__DIR__) . '/vendor/laravel/sanctum/database/migrations',
+            // The second user population of the multi-guard tests. A migration, not a table made
+            // inside a test: DDL commits the test's transaction on MySQL.
+            dirname(__DIR__) . '/workbench/database/migrations',
         ]);
     }
 }

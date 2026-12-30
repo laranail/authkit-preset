@@ -143,20 +143,7 @@ final class TwoFactorController
             $this->lockout->assertUnlocked($user, $pendingGuard);
         }
 
-        $verified = false;
-
-        if ($user !== null) {
-            // A core that counts failures itself also takes the guard to count them on.
-            $arguments = [$user, $request->string('code')->toString()];
-
-            if ($this->coreCountsFailures()) {
-                $arguments[] = $pendingGuard;
-            }
-
-            $verified = $twoFactor->verifyChallenge(...$arguments);
-        }
-
-        if (! $verified) {
+        if ($user === null || ! $this->passesChallenge($twoFactor, $user, $request->string('code')->toString(), $pendingGuard)) {
             if ($user !== null) {
                 $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
                 $this->refuseCode($user, $pendingGuard, $this->coreCountsFailures());
@@ -176,6 +163,22 @@ final class TwoFactorController
         $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
 
         return redirect()->intended(AuthPreset::afterLoginRedirect());
+    }
+
+    private function passesChallenge(
+        TwoFactorAuthenticationInterface $twoFactor,
+        \Illuminate\Contracts\Auth\Authenticatable $user,
+        string $code,
+        string $guard,
+    ): bool {
+        // A core that counts failures itself also takes the guard to count them on.
+        $arguments = [$user, $code];
+
+        if ($this->coreCountsFailures()) {
+            $arguments[] = $guard;
+        }
+
+        return $twoFactor->verifyChallenge(...$arguments);
     }
 
     /**

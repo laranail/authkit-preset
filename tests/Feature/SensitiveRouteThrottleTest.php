@@ -148,6 +148,9 @@ it('keeps per-user budgets separate for different accounts on the same address',
 
     $other = User::factory()->create(['password' => Hash::make(TestCredentials::password('other'))]);
 
+    $this->flushSession();
+    $this->app['auth']->forgetGuards();
+
     $this->actingAs($other)->from(route('password.confirm'))
         ->post(route('password.confirm.store'), ['password' => $wrong])
         ->assertRedirect(route('password.confirm'))
@@ -170,6 +173,9 @@ it('enforces the per-IP budget across accounts', function (): void {
     }
 
     $other = User::factory()->create(['password' => Hash::make(TestCredentials::password('other'))]);
+
+    $this->flushSession();
+    $this->app['auth']->forgetGuards();
 
     $this->actingAs($other)->from(route('password.confirm'))
         ->post(route('password.confirm.store'), ['password' => $wrong])
@@ -219,6 +225,9 @@ it('counts failed password confirmation and password update toward account locko
 
     $other = User::factory()->create(['password' => Hash::make(TestCredentials::password('other'))]);
     $new = TestCredentials::password('new');
+
+    $this->flushSession();
+    $this->app['auth']->forgetGuards();
 
     $this->actingAs($other)->from(route('user-password.edit'))
         ->put(route('user-password.update'), [

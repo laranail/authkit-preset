@@ -10,9 +10,7 @@ use Workbench\App\Models\User;
 use Workbench\App\Models\Admin;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Laravel\Passkeys\Support\WebAuthn;
-use Illuminate\Database\Schema\Blueprint;
 use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
@@ -42,17 +40,14 @@ trait MultiGuardAdminEnvironment
 uses(MultiGuardAdminEnvironment::class);
 
 beforeEach(function (): void {
-    if (! Schema::hasTable('admins')) {
-        Schema::create('admins', function (Blueprint $table): void {
-            $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
-            $table->rememberToken();
-            $table->timestamps();
-        });
-    }
+    // The tests rely on the two populations having overlapping ids. SQLite restarts its counter
+    // when a test's transaction rolls back; MySQL and PostgreSQL do not.
+    User::creating(function (User $user): void {
+        $user->id ??= (int) User::query()->max('id') + 1;
+    });
+    Admin::creating(function (Admin $admin): void {
+        $admin->id ??= (int) Admin::query()->max('id') + 1;
+    });
 });
 
 function multiGuardSignedInOn(object $test, string $guard, User $user): object
@@ -428,9 +423,18 @@ it('does not carry a confirmation to another account on the same mount', functio
         ->post(route('laranail-auth.admin.password.confirm.store'), ['password' => $password])
         ->assertSessionHasNoErrors();
 
+    // Carry the confirmation and its stamp, and nothing else, to the second account. A later
+    // authkit signs a second account out of a shared session before the confirmation is read.
+    $confirmation = [
+        'auth.password_confirmed_at'                    => session('auth.password_confirmed_at'),
+        'laranail-authkit-preset.password_confirmation' => session('laranail-authkit-preset.password_confirmation'),
+    ];
+    expect($confirmation)->each->not->toBeNull();
+
+    $this->flushSession();
     $this->app['auth']->forgetGuards();
 
-    $this->withSession([$key => $second->getAuthIdentifier()])
+    $this->withSession([$key => $second->getAuthIdentifier(), ...$confirmation])
         ->get(route('laranail-auth.admin.user-profile-information.edit'))
         ->assertRedirect(route('laranail-auth.admin.password.confirm'));
 });
