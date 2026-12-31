@@ -58,6 +58,9 @@ return [
     | Both keys are optional and default to '<guard>/<web prefix>' and '<guard>.'. The guard
     | itself must exist in config/auth.php.
     |
+    | An additional mount registers nobody, whatever the features above say, unless it sets
+    | 'registration' => true. The primary mount is not affected.
+    |
     */
 
     'guards' => [],
@@ -159,6 +162,20 @@ return [
     'bot_protection' => [
         'provider' => env(key: 'CAPTCHA_PROVIDER', default: 'turnstile'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tailwind CDN fallback
+    |--------------------------------------------------------------------------
+    |
+    | With no built assets, the layout can load Tailwind's browser build from cdn.jsdelivr.net. That
+    | runs a third party's script on the pages where people type passwords, so null (the default)
+    | allows it in the `local` and `testing` environments only. Set true to allow it everywhere, or
+    | false to never load it. Elsewhere, build your assets.
+    |
+    */
+
+    'tailwind_cdn' => env(key: 'AUTHKIT_PRESET_TAILWIND_CDN'),
 
     /*
     |--------------------------------------------------------------------------

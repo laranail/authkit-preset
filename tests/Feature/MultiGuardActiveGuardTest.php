@@ -31,7 +31,7 @@ trait MultiGuardAdminEnvironment
             'provider' => 'admins',
         ]);
         $app['config']->set('laranail.authkit-preset.guards', [
-            'admin' => ['prefix' => 'admin/auth', 'name' => 'admin.'],
+            'admin' => ['prefix' => 'admin/auth', 'name' => 'admin.', 'registration' => true],
         ]);
         $app['config']->set('laranail.authkit.passwords.check_breached', false);
     }

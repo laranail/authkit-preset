@@ -7,6 +7,46 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- A disabled account can no longer sign in with a passkey. The preset's passkey sign-in logged the
+  guard in itself, skipping AuthKit's account status check; it now goes through
+  `LoginUserInterface`, which also dispatches `SessionAuthenticated`.
+- A session signed in before its account was disabled no longer reaches the preset's pages. Every
+  signed-in route except sign-out and the session lock now carries AuthKit's
+  `laranail-authkit-active` middleware, which answers `403`. Nothing changes unless an account
+  status is configured. Published route files keep their old middleware until republished.
+- A session that reaches AuthKit's absolute lifetime on an additional guard mount now signs that
+  guard out. AuthKit signs out only `laranail.authkit.guard`, so the mount's remember-me cookie
+  survived and signed the browser straight back in.
+- **Breaking:** with no built assets, the layout loads Tailwind's browser build from
+  `cdn.jsdelivr.net` only in the `local` and `testing` environments. It used to load it everywhere,
+  running a third-party script on the password pages in production. Build your assets
+  (`npm run build`), or set `AUTHKIT_PRESET_TAILWIND_CDN=true` to keep the old behaviour. Published
+  layout views keep the old line until republished.
+- **Breaking:** an additional guard mount no longer registers anyone unless it opts in with
+  `'registration' => true`. Every mount used to offer public sign-up while registration was on, so
+  anyone could create an account on an `admin` mount. A mount that has not opted in has no register
+  routes, and the registration policy refuses accounts created on its URLs, a first provider
+  sign-in through authkit-social-login included. The primary mount is unchanged.
+
+### Changed
+
+- **Breaking:** `laranail/otp` 0.4 or later is required. The code field passes `size` to the OTP
+  input, which 0.3 ignores.
+
+### Upgrading
+
+- **Additional guard mounts:** add `'registration' => true` to each entry of
+  `laranail.authkit-preset.guards` that must keep public sign-up:
+  `'partner' => ['prefix' => 'partner/auth', 'name' => 'partner.', 'registration' => true]`.
+  Leave it off staff and admin mounts, and review the accounts already registered on them.
+- **Republish published route files and views**
+  (`php artisan vendor:publish --tag=laranail::authkit-preset-routes --force`, and the same with
+  `laranail::authkit-preset-views`, after saving your changes). An old route copy still mounts the
+  register routes, which now answer `404` for the form and create no account on submit. A login
+  view published before 0.3.0 links to a route that no longer exists and fails on such a mount.
+
 ## [0.7.0] - 2026-12-30
 
 ### Security

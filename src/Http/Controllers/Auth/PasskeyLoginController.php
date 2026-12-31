@@ -13,6 +13,7 @@ use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
+use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
 use Laravel\Passkeys\Http\Requests\PasskeyVerificationRequest;
 use Laravel\Passkeys\Http\Controllers\PasskeyLoginController as BasePasskeyLoginController;
 
@@ -29,6 +30,7 @@ final class PasskeyLoginController extends BasePasskeyLoginController
     public function __construct(
         private AuthFactory $auth,
         private PasskeyLoginResponse $response,
+        private LoginUserInterface $login,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final class PasskeyLoginController extends BasePasskeyLoginController
         PasskeyVerificationRequest $request,
         VerifyPasskey $verify,
     ): PasskeyLoginResponse {
+
         $passkey = $verify(
             $request->credential(),
             $request->verificationOptions(),
@@ -49,9 +52,7 @@ final class PasskeyLoginController extends BasePasskeyLoginController
             throw InvalidPasskeyException::make(__('Unable to sign in with this account.'));
         }
 
-        $guard = $this->auth->guard($guardName);
-
-        if (! $guard instanceof StatefulGuard) {
+        if (! $this->auth->guard($guardName) instanceof StatefulGuard) {
             throw new RuntimeException('Passkeys requires a stateful authentication guard.');
         }
 
@@ -59,9 +60,9 @@ final class PasskeyLoginController extends BasePasskeyLoginController
             throw InvalidPasskeyException::make(__('Unable to sign in with this account.'));
         }
 
-        $guard->login($passkey->user, $request->remember());
-
-        $request->session()->regenerate();
+        // AuthKit's LoginUser signs in the way every other path does: it refuses a disabled
+        // account, regenerates the session and dispatches SessionAuthenticated.
+        $this->login->execute($passkey->user, $guardName, $request->remember());
 
         return $this->response;
     }

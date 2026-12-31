@@ -77,6 +77,8 @@ final class SessionLockController
 
         if ($verdict === SessionVerdict::Expired) {
             // AuthKit has signed the browser out: its lifetime ended, which no password extends.
+            AuthPreset::signOutExpired(AuthPreset::guardForCurrentRoute());
+
             return redirect()->to(AuthPreset::signInUrl())->with('status', __('laranail/authkit::messages.session_expired'));
         }
 
