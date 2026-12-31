@@ -32,6 +32,12 @@ On every mount, password confirmation, logout, registration and the passkey cere
 mount's guard and its provider's model. `password.confirm` on an additional mount redirects to that
 mount's own confirmation page.
 
+**Registration is mounted for every population.** With `Features::registration()` on, anyone can
+create an account in an additional population at `<prefix>/register`, so a staff or admin mount is
+open to the public. If accounts there must be created some other way, do not rely on the mount for
+authorization: turn the registration feature off, or publish the route files and leave the register
+routes out of that mount.
+
 With more than one mount, a password confirmation counts only for the guard and account that gave
 it. The package adds a middleware to the `web` group that stamps each confirmation made on a mounted
 route and hides one stamped for someone else, so moving between populations asks for the password
