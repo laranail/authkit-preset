@@ -24,7 +24,7 @@
         "laranail/captcha": "^0.2",
         "laranail/console": "^0.1.9",
         "laranail/enumerator": "^0.1",
-        "laranail/otp": "^0.3 || ^0.4",
+        "laranail/otp": "^0.4",
         "laranail/package-tools": "^0.1.13",
         "laravel/framework": "^13.46"
     },

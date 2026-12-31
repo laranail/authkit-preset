@@ -30,6 +30,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   routes, and the registration policy refuses accounts created on its URLs, a first provider
   sign-in through authkit-social-login included. The primary mount is unchanged.
 
+### Changed
+
+- **Breaking:** `laranail/otp` 0.4 or later is required. The code field passes `size` to the OTP
+  input, which 0.3 ignores.
+
 ### Upgrading
 
 - **Additional guard mounts:** add `'registration' => true` to each entry of
