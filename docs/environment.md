@@ -44,7 +44,7 @@ The installer adds these where an env file has no value of its own, and never re
 
 | Variable | Value | Effect |
 | --- | --- | --- |
-| `SESSION_LIFETIME` | `60` | Laravel's inactivity timeout, in minutes. A new Laravel app already sets `120`: change it by hand. |
+| `SESSION_LIFETIME` | `60` | Laravel's inactivity timeout, in minutes. A new Laravel app already sets `120`: an interactive install asks to replace it, otherwise change it by hand. |
 | `AUTHKIT_SESSIONS_ABSOLUTE_LIFETIME_MINUTES` | `1440` | A session ends a day after sign-in, however busy. Needs the `authkit_session_states` table. |
 | `AUTHKIT_PRESET_REMEMBER_MINUTES` | `43200` | "Remember me" lasts 30 days, on every mount guard without its own `remember`. |
 | `AUTHKIT_PRESET_HOST_COOKIE` | `true` | `__Host-` session cookie, only when Secure, `Path=/` and no `SESSION_DOMAIN`. |

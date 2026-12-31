@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Contracts\Config\Repository;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Simtabi\Laranail\AuthKit\Preset\Commands\InstallCommand;
 use Simtabi\Laranail\AuthKit\Preset\Support\SessionDefaults;
+use Workbench\App\Models\Admin;
 
 trait SessionDefaultsEnvironment
 {
@@ -14,7 +15,7 @@ trait SessionDefaultsEnvironment
     {
         parent::defineEnvironment($app);
 
-        $app['config']->set('auth.providers.admins', ['driver' => 'eloquent', 'model' => Workbench\App\Models\Admin::class]);
+        $app['config']->set('auth.providers.admins', ['driver' => 'eloquent', 'model' => Admin::class]);
         $app['config']->set('auth.guards.admin', ['driver' => 'session', 'provider' => 'admins']);
         $app['config']->set('laranail.authkit-preset.guards', ['admin' => ['prefix' => 'admin/auth', 'name' => 'admin.']]);
         $app['config']->set('laranail.authkit-preset.session', ['remember_minutes' => 43200, 'host_cookie' => true]);
@@ -34,7 +35,7 @@ function applySessionDefaults(array $config): Repository
     $repository->set([
         'session.cookie' => 'app-session',
         'session.secure' => true,
-        'session.path'   => '/',
+        'session.path' => '/',
         'session.domain' => null,
         ...$config,
     ]);
@@ -50,11 +51,11 @@ it('gives the session cookie the host prefix when the browser would accept it', 
 it('leaves the cookie name alone where the host prefix would break sign-in', function (array $config): void {
     expect(applySessionDefaults($config)->get('session.cookie'))->toBe('app-session');
 })->with([
-    'plain http'    => [['session.secure' => false]],
-    'secure unset'  => [['session.secure' => null]],
+    'plain http' => [['session.secure' => false]],
+    'secure unset' => [['session.secure' => null]],
     'shared domain' => [['session.domain' => '.example.test']],
-    'narrow path'   => [['session.path' => '/app']],
-    'switched off'  => [['laranail.authkit-preset.session.host_cookie' => false]],
+    'narrow path' => [['session.path' => '/app']],
+    'switched off' => [['laranail.authkit-preset.session.host_cookie' => false]],
 ]);
 
 it('does not prefix a prefixed cookie name again', function (): void {
@@ -101,3 +102,21 @@ it('adds the session defaults to the env files without replacing what is there',
         unlink($example);
     }
 });
+
+it('replaces only the skeleton session lifetime, and only once confirmed', function (string $before, bool $answer, string $after): void {
+    $shorten = (new ReflectionClass(InstallCommand::class))->getMethod('shortenSkeletonLifetime');
+    $env = (string) tempnam(sys_get_temp_dir(), 'authkit-preset-env-');
+    file_put_contents($env, $before);
+
+    try {
+        $shorten->invoke(Artisan::all()['laranail::authkit-preset.install'], $env, static fn (): bool => $answer);
+
+        expect((string) file_get_contents($env))->toBe($after);
+    } finally {
+        unlink($env);
+    }
+})->with([
+    'confirmed' => ["A=1\nSESSION_LIFETIME=120\nB=2\n", true, "A=1\nSESSION_LIFETIME=60\nB=2\n"],
+    'declined' => ["SESSION_LIFETIME=120\n", false, "SESSION_LIFETIME=120\n"],
+    'somebody chose' => ["SESSION_LIFETIME=240\n", true, "SESSION_LIFETIME=240\n"],
+]);

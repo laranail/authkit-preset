@@ -15,6 +15,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The installer writes safer session defaults where unset: a 60 minute idle and 24 hour overall
   timeout, 30 day "remember me" and a `__Host-` session cookie name. The new cookie name signs
   signed-in users out once. See `docs/environment.md`.
+- An interactive install offers to replace Laravel's own `SESSION_LIFETIME=120` with 60.
 
 ### Security
 

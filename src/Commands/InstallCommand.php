@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Commands;
 
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use ReflectionClass;
 use RuntimeException;
-use Illuminate\Support\Str;
-use Illuminate\Database\Eloquent\Model;
-use Simtabi\Laranail\Package\Tools\Package;
 use Simtabi\Laranail\AuthKit\Preset\Enums\AuthenticationFeature;
-use Simtabi\Laranail\Package\Tools\Commands\Concerns\ReadsOptions;
-use Simtabi\Laranail\Console\Tools\Commands\Concerns\InteractsWithConsoleWriter;
 use Simtabi\Laranail\Console\Tools\Commands\Concerns\InteractsWithConsoleServices;
+use Simtabi\Laranail\Console\Tools\Commands\Concerns\InteractsWithConsoleWriter;
+use Simtabi\Laranail\Package\Tools\Commands\Concerns\ReadsOptions;
 use Simtabi\Laranail\Package\Tools\Commands\InstallCommand as PackageToolsInstallCommand;
+use Simtabi\Laranail\Package\Tools\Package;
 
 /**
  * Installs the Blade preset: config, Tailwind source, optional migrations, and the auth model.
@@ -52,10 +53,10 @@ class InstallCommand extends PackageToolsInstallCommand
 
     /** Written only where an env file has no value of its own. */
     private const array SESSION_DEFAULTS = [
-        'SESSION_LIFETIME'                           => '60',
+        'SESSION_LIFETIME' => '60',
         'AUTHKIT_SESSIONS_ABSOLUTE_LIFETIME_MINUTES' => '1440',
-        'AUTHKIT_PRESET_REMEMBER_MINUTES'            => '43200',
-        'AUTHKIT_PRESET_HOST_COOKIE'                 => 'true',
+        'AUTHKIT_PRESET_REMEMBER_MINUTES' => '43200',
+        'AUTHKIT_PRESET_HOST_COOKIE' => 'true',
     ];
 
     private const array INSTALL_STEPS = ['model', 'config', 'tailwind', 'passkeys', 'migrations', 'routes', 'views', 'environment'];
@@ -189,7 +190,18 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         if ($this->shouldRunStep('environment', __('laranail/authkit-preset::installer.environment'))) {
-            foreach ($this->configureEnvironment(wantsBotProtection: $wantsBotProtection) as $key) {
+            $kept = $this->configureEnvironment(wantsBotProtection: $wantsBotProtection);
+
+            // A new application already sets 120, so "only where unset" would never reach it.
+            if ($this->input->isInteractive() && in_array('SESSION_LIFETIME', $kept, true)
+                && $this->shortenSkeletonLifetime(base_path(path: '.env'), fn (): bool => $this->confirm(
+                    __('laranail/authkit-preset::installer.shorten_lifetime'),
+                    true,
+                ))) {
+                $kept = array_values(array_diff($kept, ['SESSION_LIFETIME']));
+            }
+
+            foreach ($kept as $key) {
                 $this->warn(string: __('laranail/authkit-preset::installer.environment_kept', ['key' => $key, 'value' => self::SESSION_DEFAULTS[$key]]));
             }
         }
@@ -223,7 +235,7 @@ class InstallCommand extends PackageToolsInstallCommand
         $explicit = [];
 
         foreach (['api', 'password-reset', 'email-verification', 'passkeys', 'two-factor-authentication', 'bot-protection'] as $feature) {
-            if ($this->input->hasParameterOption(values: '--' . $feature)) {
+            if ($this->input->hasParameterOption(values: '--'.$feature)) {
                 $explicit[] = $feature;
             }
         }
@@ -336,7 +348,7 @@ class InstallCommand extends PackageToolsInstallCommand
         $options = [];
 
         foreach ($models as $model => $providers) {
-            $options[$model] = $model . ' (' . implode(separator: ', ', array: $providers) . ')';
+            $options[$model] = $model.' ('.implode(separator: ', ', array: $providers).')';
         }
 
         return prompter()->select(
@@ -445,7 +457,7 @@ class InstallCommand extends PackageToolsInstallCommand
     {
         $shortName = Str::afterLast(subject: $import, search: '\\');
 
-        if (preg_match(pattern: '/^use\\s+[^;]+\\\\' . preg_quote(str: $shortName, delimiter: '/') . '(?:\\s+as\\s+' . preg_quote(str: $shortName, delimiter: '/') . ')?\\s*;/m', subject: $contents) === 1) {
+        if (preg_match(pattern: '/^use\\s+[^;]+\\\\'.preg_quote(str: $shortName, delimiter: '/').'(?:\\s+as\\s+'.preg_quote(str: $shortName, delimiter: '/').')?\\s*;/m', subject: $contents) === 1) {
             return $contents;
         }
 
@@ -462,7 +474,7 @@ class InstallCommand extends PackageToolsInstallCommand
     private function addModelInterface(string $contents, string $className, string $interface): string
     {
         $updated = preg_replace_callback(
-            pattern: '/(\\bclass\\s+' . preg_quote(str: $className, delimiter: '/') . '\\b)([^\\{]*)(\\{)/',
+            pattern: '/(\\bclass\\s+'.preg_quote(str: $className, delimiter: '/').'\\b)([^\\{]*)(\\{)/',
             callback: static function (array $matches) use ($interface): string {
                 if (str_contains(haystack: $matches[2], needle: $interface)) {
                     // $matches[0] is the whole match; imploding the array would emit it AND its
@@ -471,16 +483,16 @@ class InstallCommand extends PackageToolsInstallCommand
                 }
 
                 if (preg_match(pattern: '/implements\\s+([^\\{]+)/', subject: $matches[2]) === 1) {
-                    $header = mb_rtrim(string: $matches[2]) . ', ' . $interface;
+                    $header = mb_rtrim(string: $matches[2]).', '.$interface;
                     $header .= mb_substr(string: $matches[2], start: mb_strlen(string: mb_rtrim(string: $matches[2])));
 
-                    return $matches[1] . $header . $matches[3];
+                    return $matches[1].$header.$matches[3];
                 }
 
-                $header = mb_rtrim(string: $matches[2]) . ' implements ' . $interface;
+                $header = mb_rtrim(string: $matches[2]).' implements '.$interface;
                 $header .= mb_substr(string: $matches[2], start: mb_strlen(string: mb_rtrim(string: $matches[2])));
 
-                return $matches[1] . $header . $matches[3];
+                return $matches[1].$header.$matches[3];
             },
             subject: $contents,
             limit: 1,
@@ -491,12 +503,12 @@ class InstallCommand extends PackageToolsInstallCommand
 
     private function addModelTrait(string $contents, string $className, string $trait): string
     {
-        if (preg_match(pattern: '/^\\s*use\\s+' . preg_quote(str: $trait, delimiter: '/') . '\\s*;/m', subject: $contents) === 1) {
+        if (preg_match(pattern: '/^\\s*use\\s+'.preg_quote(str: $trait, delimiter: '/').'\\s*;/m', subject: $contents) === 1) {
             return $contents;
         }
 
         $updated = preg_replace(
-            pattern: '/(\\bclass\\s+' . preg_quote(str: $className, delimiter: '/') . '\\b[^\\{]*\\{)(\\R)/',
+            pattern: '/(\\bclass\\s+'.preg_quote(str: $className, delimiter: '/').'\\b[^\\{]*\\{)(\\R)/',
             replacement: "$1$2    use {$trait};$2",
             subject: $contents,
             limit: 1,
@@ -531,12 +543,12 @@ class InstallCommand extends PackageToolsInstallCommand
             $replacementCount = 0;
             $contents = str_replace(
                 search: $frameworkSource,
-                replace: $frameworkSource . "\n" . self::TAILWIND_BLADE_SOURCE,
+                replace: $frameworkSource."\n".self::TAILWIND_BLADE_SOURCE,
                 subject: $contents,
                 count: $replacementCount,
             );
         } else {
-            $contents = mb_rtrim(string: $contents, characters: "\n") . "\n\n" . self::TAILWIND_BLADE_SOURCE . "\n";
+            $contents = mb_rtrim(string: $contents, characters: "\n")."\n\n".self::TAILWIND_BLADE_SOURCE."\n";
         }
 
         file_put_contents(filename: $cssPath, data: $contents);
@@ -561,12 +573,12 @@ class InstallCommand extends PackageToolsInstallCommand
                 $package['dependencies'] ??= [];
                 $package['dependencies'][self::PASSKEYS_NPM_PACKAGE] = '^0.2.0';
                 ksort(array: $package['dependencies']);
-                file_put_contents(filename: $packagePath, data: json_encode(value: $package, flags: JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+                file_put_contents(filename: $packagePath, data: json_encode(value: $package, flags: JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)."\n");
                 $changed = true;
             }
         }
 
-        $sourcePath = __DIR__ . '/../../resources/js/passkeys.js';
+        $sourcePath = __DIR__.'/../../resources/js/passkeys.js';
 
         if (file_exists(filename: $sourcePath)) {
             $directory = dirname(path: $passkeysJsPath);
@@ -610,13 +622,13 @@ class InstallCommand extends PackageToolsInstallCommand
                 mkdir(directory: $directory, permissions: 0755, recursive: true);
             }
 
-            file_put_contents(filename: $appJsPath, data: $import . "\n");
+            file_put_contents(filename: $appJsPath, data: $import."\n");
             $changed = true;
         } else {
             $contents = file_get_contents(filename: $appJsPath);
 
             if ($contents !== false && ! preg_match(pattern: '/import\s+[\'\"]\.\/passkeys[\'\"]\s*;/', subject: $contents)) {
-                file_put_contents(filename: $appJsPath, data: mb_rtrim(string: $contents, characters: "\n") . "\n\n" . $import . "\n");
+                file_put_contents(filename: $appJsPath, data: mb_rtrim(string: $contents, characters: "\n")."\n\n".$import."\n");
                 $changed = true;
             }
         }
@@ -626,7 +638,7 @@ class InstallCommand extends PackageToolsInstallCommand
 
     private function passkeysBackupPath(string $path): string
     {
-        $backupPath = $path . '.bak';
+        $backupPath = $path.'.bak';
 
         if (! file_exists(filename: $backupPath)) {
             return $backupPath;
@@ -637,7 +649,7 @@ class InstallCommand extends PackageToolsInstallCommand
         $counter = 1;
 
         while (file_exists(filename: $candidate)) {
-            $candidate = "{$backupPath}.{$suffix}." . ++$counter;
+            $candidate = "{$backupPath}.{$suffix}.".++$counter;
         }
 
         return $candidate;
@@ -661,17 +673,17 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         $featureMethods = [
-            'login'                      => 'login',
-            'registration'               => 'registration',
-            'logout'                     => 'logout',
+            'login' => 'login',
+            'registration' => 'registration',
+            'logout' => 'logout',
             'update-profile-information' => 'updateProfileInformation',
-            'update-passwords'           => 'updatePasswords',
-            'api'                        => 'api',
-            'password-reset'             => 'passwordReset',
-            'email-verification'         => 'emailVerification',
-            'passkeys'                   => 'passkeys',
-            'two-factor-authentication'  => 'twoFactorAuthentication',
-            'bot-protection'             => 'botProtection',
+            'update-passwords' => 'updatePasswords',
+            'api' => 'api',
+            'password-reset' => 'passwordReset',
+            'email-verification' => 'emailVerification',
+            'passkeys' => 'passkeys',
+            'two-factor-authentication' => 'twoFactorAuthentication',
+            'bot-protection' => 'botProtection',
         ];
         $featureLines = [];
 
@@ -681,7 +693,7 @@ class InstallCommand extends PackageToolsInstallCommand
             }
         }
 
-        $featureBlock = "    'features' => [\n" . implode(separator: "\n", array: $featureLines) . "\n    ],";
+        $featureBlock = "    'features' => [\n".implode(separator: "\n", array: $featureLines)."\n    ],";
         $contents = preg_replace(
             pattern: "/    'features'\s*=>\s*\[(?:.|\R)*?\n    \],/",
             replacement: $featureBlock,
@@ -722,6 +734,29 @@ class InstallCommand extends PackageToolsInstallCommand
         return $kept;
     }
 
+    /**
+     * Replace Laravel's own `SESSION_LIFETIME=120` once asked. Any other value was chosen by
+     * somebody, so it is left alone and not asked about.
+     *
+     * @param  Closure(): bool  $confirmed
+     */
+    private function shortenSkeletonLifetime(string $path, Closure $confirmed): bool
+    {
+        $contents = file_exists(filename: $path) ? (string) file_get_contents(filename: $path) : '';
+        $skeleton = '/^SESSION_LIFETIME=120[ \t]*(?=\r?$)/m';
+
+        if (preg_match(pattern: $skeleton, subject: $contents) !== 1 || ! $confirmed()) {
+            return false;
+        }
+
+        file_put_contents(
+            filename: $path,
+            data: (string) preg_replace($skeleton, 'SESSION_LIFETIME='.self::SESSION_DEFAULTS['SESSION_LIFETIME'], $contents),
+        );
+
+        return true;
+    }
+
     /** @return list<string> */
     private function keptSessionDefaults(string $path): array
     {
@@ -729,7 +764,7 @@ class InstallCommand extends PackageToolsInstallCommand
         $kept = [];
 
         foreach (self::SESSION_DEFAULTS as $key => $value) {
-            if (preg_match(pattern: '/^\s*(?:export\s+)?' . $key . '\s*=(.*)$/m', subject: $contents, matches: $found) === 1
+            if (preg_match(pattern: '/^\s*(?:export\s+)?'.$key.'\s*=(.*)$/m', subject: $contents, matches: $found) === 1
                 && mb_trim(string: $found[1], characters: " \t\r\"'") !== $value) {
                 $kept[] = $key;
             }
@@ -754,7 +789,7 @@ class InstallCommand extends PackageToolsInstallCommand
         $missing = [];
 
         foreach ($variables as $key => $value) {
-            if (preg_match(pattern: '/^\s*(?:export\s+)?' . preg_quote(str: $key, delimiter: '/') . '\s*=/m', subject: $existing) === 1) {
+            if (preg_match(pattern: '/^\s*(?:export\s+)?'.preg_quote(str: $key, delimiter: '/').'\s*=/m', subject: $existing) === 1) {
                 continue;
             }
 
@@ -771,7 +806,7 @@ class InstallCommand extends PackageToolsInstallCommand
             $lines[] = "{$key}={$value}";
         }
 
-        file_put_contents(filename: $path, data: mb_rtrim(string: $existing, characters: "\n") . "\n\n# Auth Kit environment variables\n" . implode(separator: "\n", array: $lines) . "\n");
+        file_put_contents(filename: $path, data: mb_rtrim(string: $existing, characters: "\n")."\n\n# Auth Kit environment variables\n".implode(separator: "\n", array: $lines)."\n");
     }
 
     /**
@@ -820,7 +855,7 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         // Published migrations are prefixed with a timestamp, so match on the trailing name.
-        return glob(pattern: $migrationPath . '/*_' . $name . '.php') !== [];
+        return glob(pattern: $migrationPath.'/*_'.$name.'.php') !== [];
     }
 
     private function validateSkippedSteps(): bool
@@ -829,7 +864,7 @@ class InstallCommand extends PackageToolsInstallCommand
 
         if ($unknown !== []) {
             $this->error(__('laranail/authkit-preset::installer.invalid_skip', [
-                'steps'     => implode(', ', $unknown),
+                'steps' => implode(', ', $unknown),
                 'supported' => implode(', ', self::INSTALL_STEPS),
             ]));
 
