@@ -20,7 +20,8 @@
     <!-- Styles / Scripts -->
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @else
+    @elseif (config('laranail.authkit-preset.tailwind_cdn') ?? app()->environment('local', 'testing'))
+        {{-- A third party's script on a password page: a developer's convenience, not a production asset. --}}
         <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     @endif
     <x-laranail-otp::styles />

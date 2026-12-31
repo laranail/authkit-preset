@@ -162,6 +162,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Tailwind CDN fallback
+    |--------------------------------------------------------------------------
+    |
+    | With no built assets, the layout can load Tailwind's browser build from cdn.jsdelivr.net. That
+    | runs a third party's script on the pages where people type passwords, so null (the default)
+    | allows it in the `local` and `testing` environments only. Set true to allow it everywhere, or
+    | false to never load it. Elsewhere, build your assets.
+    |
+    */
+
+    'tailwind_cdn' => env(key: 'AUTHKIT_PRESET_TAILWIND_CDN'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Branding
     |--------------------------------------------------------------------------
     |

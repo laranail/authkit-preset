@@ -28,6 +28,7 @@ silent.
 | `middleware.web` | `['web']` | Browser middleware. Core config owns API middleware and prefix. |
 | `routes.mode` | `package` | `package` registers routes from the package; `published` expects the application to require the published files. |
 | `redirects.*` | `/dashboard`, `/` | Where each flow lands. |
+| `tailwind_cdn` | `null` | Whether the layout may load Tailwind's browser build from a CDN when no assets are built. Null allows it in `local` and `testing` only. |
 | `bot_protection.provider` | `turnstile` | Which captcha provider `laranail/captcha` uses. |
 
 ## Features

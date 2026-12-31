@@ -19,6 +19,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A session that reaches AuthKit's absolute lifetime on an additional guard mount now signs that
   guard out. AuthKit signs out only `laranail.authkit.guard`, so the mount's remember-me cookie
   survived and signed the browser straight back in.
+- **Breaking:** with no built assets, the layout loads Tailwind's browser build from
+  `cdn.jsdelivr.net` only in the `local` and `testing` environments. It used to load it everywhere,
+  running a third-party script on the password pages in production. Build your assets
+  (`npm run build`), or set `AUTHKIT_PRESET_TAILWIND_CDN=true` to keep the old behaviour. Published
+  layout views keep the old line until republished.
 
 ## [0.7.0] - 2026-12-30
 

@@ -22,6 +22,7 @@ keys are explained in [Configuration](configuration.md).
 | `AUTHKIT_PRESET_BRAND_HOVER_COLOR` |
 | `AUTHKIT_PRESET_CODE_INPUT` |
 | `AUTHKIT_PRESET_CODE_ENGINE` |
+| `AUTHKIT_PRESET_TAILWIND_CDN` |
 
 ## Apply changes
 
