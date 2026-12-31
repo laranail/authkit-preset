@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
-use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Contracts\Auth\StatefulGuard;
-use Illuminate\Database\Eloquent\Model;
+use LogicException;
 use Illuminate\Routing\Route;
 use InvalidArgumentException;
 use Laravel\Passkeys\Passkey;
-use LogicException;
-use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\Authenticate;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\RedirectIfAuthenticated;
 
@@ -85,7 +85,7 @@ class AuthPreset
         }
 
         $name = (string) $route->getName();
-        $uri = '/'.$route->uri().'/';
+        $uri = '/' . $route->uri() . '/';
 
         // The primary prefix also matches additional mounts; prefer the most specific name.
         $mounts = self::mounts();
@@ -129,7 +129,7 @@ class AuthPreset
     {
         foreach (self::mounts() as $mount) {
             if ($mount['guard'] === $guard && ! $mount['primary']) {
-                return 'password.confirm:'.$mount['name'].'password.confirm';
+                return 'password.confirm:' . $mount['name'] . 'password.confirm';
             }
         }
 
@@ -259,7 +259,7 @@ class AuthPreset
     /** A fully-qualified route name, for anything that has to resolve one by name. */
     public static function routeName(string $name): string
     {
-        return self::routeNamePrefix().$name;
+        return self::routeNamePrefix() . $name;
     }
 
     /** A route on the active guard's mount, without retaining request state. */
@@ -268,7 +268,7 @@ class AuthPreset
         $guard = self::guardForCurrentRoute();
         foreach (self::mounts() as $mount) {
             if ($mount['guard'] === $guard) {
-                return $mount['name'].$name;
+                return $mount['name'] . $name;
             }
         }
 
@@ -292,9 +292,9 @@ class AuthPreset
     public static function mounts(): array
     {
         $mounts = [[
-            'guard' => self::guard(),
-            'prefix' => self::webPrefix(),
-            'name' => self::routeNamePrefix(),
+            'guard'   => self::guard(),
+            'prefix'  => self::webPrefix(),
+            'name'    => self::routeNamePrefix(),
             'primary' => true,
             // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
             ...self::domainEntry(config(key: 'laranail.authkit-preset.domain')),
@@ -310,9 +310,9 @@ class AuthPreset
             }
 
             $mounts[] = [
-                'guard' => $guard,
-                'prefix' => (string) ($options['prefix'] ?? $guard.'/'.self::webPrefix()),
-                'name' => self::routeNamePrefix().(string) ($options['name'] ?? $guard.'.'),
+                'guard'   => $guard,
+                'prefix'  => (string) ($options['prefix'] ?? $guard . '/' . self::webPrefix()),
+                'name'    => self::routeNamePrefix() . (string) ($options['name'] ?? $guard . '.'),
                 'primary' => false,
                 ...self::domainEntry($options['domain'] ?? null),
             ];
@@ -351,7 +351,7 @@ class AuthPreset
         $seen = [];
 
         foreach (self::mounts() as $mount) {
-            $key = ($mount['domain'] ?? '').'/'.trim($mount['prefix'], '/');
+            $key = ($mount['domain'] ?? '') . '/' . trim($mount['prefix'], '/');
 
             if (isset($seen[$key])) {
                 throw new InvalidArgumentException(sprintf(
@@ -367,12 +367,12 @@ class AuthPreset
 
     public static function authMiddleware(string $guard): string
     {
-        return ($guard === self::guard() ? 'auth' : Authenticate::class).':'.$guard;
+        return ($guard === self::guard() ? 'auth' : Authenticate::class) . ':' . $guard;
     }
 
     public static function guestMiddleware(string $guard): string
     {
-        return ($guard === self::guard() ? 'guest' : RedirectIfAuthenticated::class).':'.$guard;
+        return ($guard === self::guard() ? 'guest' : RedirectIfAuthenticated::class) . ':' . $guard;
     }
 
     /**
@@ -392,77 +392,6 @@ class AuthPreset
         }
 
         return self::sharesTokenTable($broker) ? null : $broker;
-    }
-
-    private static function namedBroker(string $guard): ?string
-    {
-        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        $primary = config(key: 'fortify.passwords');
-        $primary = is_string($primary) ? $primary : null;
-
-        if ($guard === self::guard()) {
-            return $primary;
-        }
-
-        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        $named = config(key: "laranail.authkit-preset.guards.{$guard}.passwords");
-
-        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        $provider = config(key: "auth.guards.{$guard}.provider");
-        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        $brokers = (array) config(key: 'auth.passwords', default: []);
-
-        if (is_string($named) && $named !== '') {
-            if (($brokers[$named]['provider'] ?? null) !== $provider) {
-                throw new InvalidArgumentException(sprintf(
-                    'laranail/authkit-preset: the [%s] mount names the password broker [%s], which is not for its guard\'s users.',
-                    $guard,
-                    $named,
-                ));
-            }
-
-            return $named;
-        }
-
-        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        if ($provider === config(key: 'auth.guards.'.self::guard().'.provider')) {
-            return $primary;
-        }
-
-        foreach ($brokers as $broker => $options) {
-            if (($options['provider'] ?? null) === $provider) {
-                return (string) $broker;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Whether another population's broker writes to the same token table. Tokens are keyed by the
-     * email address alone, so one would stand for both accounts that have it.
-     */
-    private static function sharesTokenTable(string $broker): bool
-    {
-        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        $brokers = (array) config(key: 'auth.passwords', default: []);
-        $store = static fn (array $options): string => ($options['connection'] ?? '').'|'.($options['table'] ?? '');
-        $population = static function (array $options): string {
-            $provider = (string) ($options['provider'] ?? '');
-
-            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-            return (string) (config(key: "auth.providers.{$provider}.model") ?? $provider);
-        };
-
-        $own = (array) ($brokers[$broker] ?? []);
-
-        foreach ($brokers as $options) {
-            if (is_array($options) && $store($options) === $store($own) && $population($options) !== $population($own)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -544,8 +473,8 @@ class AuthPreset
         // Every additional mount lands on its own page, whether it has a host or only a prefix.
         foreach (self::mounts() as $mount) {
             // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-            if ($mount['guard'] === $guard && app('router')->has($mount['name'].$page)) {
-                return route($mount['name'].$page);
+            if ($mount['guard'] === $guard && app('router')->has($mount['name'] . $page)) {
+                return route($mount['name'] . $page);
             }
         }
 
@@ -582,11 +511,11 @@ class AuthPreset
 
         return [
             // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-            'name' => is_string($name) && trim($name) !== '' ? $name : (string) config(key: 'app.name', default: 'Laravel'),
-            'logo_url' => $url($brand['logo_url'] ?? null),
-            'favicon_url' => $url($brand['favicon_url'] ?? null),
+            'name'          => is_string($name) && trim($name) !== '' ? $name : (string) config(key: 'app.name', default: 'Laravel'),
+            'logo_url'      => $url($brand['logo_url'] ?? null),
+            'favicon_url'   => $url($brand['favicon_url'] ?? null),
             'primary_color' => $primary,
-            'hover_color' => $primary === null ? null : ($colour($brand['hover_color'] ?? null) ?? $primary),
+            'hover_color'   => $primary === null ? null : ($colour($brand['hover_color'] ?? null) ?? $primary),
         ];
     }
 
@@ -641,9 +570,80 @@ class AuthPreset
     public static function view(string $page): string
     {
         return match (self::stack()) {
-            FrontendStack::Blade => 'laranail/authkit-preset::blade.'.$page,
-            default => throw new LogicException('The configured laranail/authkit-preset stack is not installed.'),
+            FrontendStack::Blade => 'laranail/authkit-preset::blade.' . $page,
+            default              => throw new LogicException('The configured laranail/authkit-preset stack is not installed.'),
         };
+    }
+
+    private static function namedBroker(string $guard): ?string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $primary = config(key: 'fortify.passwords');
+        $primary = is_string($primary) ? $primary : null;
+
+        if ($guard === self::guard()) {
+            return $primary;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $named = config(key: "laranail.authkit-preset.guards.{$guard}.passwords");
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $provider = config(key: "auth.guards.{$guard}.provider");
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $brokers = (array) config(key: 'auth.passwords', default: []);
+
+        if (is_string($named) && $named !== '') {
+            if (($brokers[$named]['provider'] ?? null) !== $provider) {
+                throw new InvalidArgumentException(sprintf(
+                    'laranail/authkit-preset: the [%s] mount names the password broker [%s], which is not for its guard\'s users.',
+                    $guard,
+                    $named,
+                ));
+            }
+
+            return $named;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        if ($provider === config(key: 'auth.guards.' . self::guard() . '.provider')) {
+            return $primary;
+        }
+
+        foreach ($brokers as $broker => $options) {
+            if (($options['provider'] ?? null) === $provider) {
+                return (string) $broker;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether another population's broker writes to the same token table. Tokens are keyed by the
+     * email address alone, so one would stand for both accounts that have it.
+     */
+    private static function sharesTokenTable(string $broker): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $brokers = (array) config(key: 'auth.passwords', default: []);
+        $store = static fn (array $options): string => ($options['connection'] ?? '') . '|' . ($options['table'] ?? '');
+        $population = static function (array $options): string {
+            $provider = (string) ($options['provider'] ?? '');
+
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            return (string) (config(key: "auth.providers.{$provider}.model") ?? $provider);
+        };
+
+        $own = (array) ($brokers[$broker] ?? []);
+
+        foreach ($brokers as $options) {
+            if (is_array($options) && $store($options) === $store($own) && $population($options) !== $population($own)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

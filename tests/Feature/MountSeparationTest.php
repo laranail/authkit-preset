@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use Workbench\App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
-use Workbench\App\Models\User;
 
 /**
  * A two-factor sign-in waiting on one guard cannot be finished on another guard's page, and the

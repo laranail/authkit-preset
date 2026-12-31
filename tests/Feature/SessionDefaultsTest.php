@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use Illuminate\Contracts\Config\Repository;
-use Illuminate\Support\Facades\Artisan;
+use Workbench\App\Models\Admin;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Contracts\Config\Repository;
 use Simtabi\Laranail\AuthKit\Preset\Commands\InstallCommand;
 use Simtabi\Laranail\AuthKit\Preset\Support\SessionDefaults;
-use Workbench\App\Models\Admin;
 
 trait SessionDefaultsEnvironment
 {
@@ -35,7 +35,7 @@ function applySessionDefaults(array $config): Repository
     $repository->set([
         'session.cookie' => 'app-session',
         'session.secure' => true,
-        'session.path' => '/',
+        'session.path'   => '/',
         'session.domain' => null,
         ...$config,
     ]);
@@ -51,11 +51,11 @@ it('gives the session cookie the host prefix when the browser would accept it', 
 it('leaves the cookie name alone where the host prefix would break sign-in', function (array $config): void {
     expect(applySessionDefaults($config)->get('session.cookie'))->toBe('app-session');
 })->with([
-    'plain http' => [['session.secure' => false]],
-    'secure unset' => [['session.secure' => null]],
+    'plain http'    => [['session.secure' => false]],
+    'secure unset'  => [['session.secure' => null]],
     'shared domain' => [['session.domain' => '.example.test']],
-    'narrow path' => [['session.path' => '/app']],
-    'switched off' => [['laranail.authkit-preset.session.host_cookie' => false]],
+    'narrow path'   => [['session.path' => '/app']],
+    'switched off'  => [['laranail.authkit-preset.session.host_cookie' => false]],
 ]);
 
 it('does not prefix a prefixed cookie name again', function (): void {
@@ -116,7 +116,7 @@ it('replaces only the skeleton session lifetime, and only once confirmed', funct
         unlink($env);
     }
 })->with([
-    'confirmed' => ["A=1\nSESSION_LIFETIME=120\nB=2\n", true, "A=1\nSESSION_LIFETIME=60\nB=2\n"],
-    'declined' => ["SESSION_LIFETIME=120\n", false, "SESSION_LIFETIME=120\n"],
+    'confirmed'      => ["A=1\nSESSION_LIFETIME=120\nB=2\n", true, "A=1\nSESSION_LIFETIME=60\nB=2\n"],
+    'declined'       => ["SESSION_LIFETIME=120\n", false, "SESSION_LIFETIME=120\n"],
     'somebody chose' => ["SESSION_LIFETIME=240\n", true, "SESSION_LIFETIME=240\n"],
 ]);

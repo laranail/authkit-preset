@@ -17,17 +17,17 @@ declare(strict_types=1);
 */
 
 use Illuminate\Support\Facades\Route;
-use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
-use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController as FortifyEmailVerificationNotificationController;
-use Laravel\Fortify\Http\Controllers\VerifyEmailController as FortifyVerifyEmailController;
 use Simtabi\Laranail\AuthKit\Preset\Features;
-use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
-use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth\TwoFactorController;
-use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RequireUnlockedSession;
-use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ResolvePasskeyGuard;
-use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ValidateCaptcha;
-use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ValidateCaptcha;
+use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ResolvePasskeyGuard;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RequireUnlockedSession;
+use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth\TwoFactorController;
+use Laravel\Fortify\Http\Controllers\VerifyEmailController as FortifyVerifyEmailController;
+use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController as FortifyEmailVerificationNotificationController;
 
 // Refuses a session whose account may no longer sign in (AuthKit's `accounts.disabled_attribute`).
 // Sign-out and the session lock are left out, as on AuthKit's API: a disabled account can still end
@@ -40,14 +40,14 @@ $guest = AuthPreset::guestMiddleware($guard);
 
 // Keeps an additional mount's counters apart: Laravel keys a throttle on the account id alone,
 // which account 1 of every guard shares. The primary mount's keys are unchanged.
-$scope = $guard === AuthPreset::guard() ? '' : $guard.':';
-$budget = $scope === '' ? '' : ','.$scope;
+$scope = $guard === AuthPreset::guard() ? '' : $guard . ':';
+$budget = $scope === '' ? '' : ',' . $scope;
 
 // The landing page sits outside the prefix, at a bare /dashboard, so it can only belong to one
 // mount: a second population registering it again would claim the same URI behind its own guard
 // and take the page away from the first. Additional populations land on their own prefixed page.
 Route::middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class])
-    ->get($isPrimaryMount ? '/dashboard' : $prefix.'/dashboard', fn () => view(AuthPreset::view('dashboard'), ['user' => request()->user()]))
+    ->get($isPrimaryMount ? '/dashboard' : $prefix . '/dashboard', fn () => view(AuthPreset::view('dashboard'), ['user' => request()->user()]))
     ->name('dashboard');
 
 Route::prefix($prefix)
@@ -65,14 +65,14 @@ Route::prefix($prefix)
         if (Features::enabled(Features::registration()) && AuthPreset::mountAllowsRegistration($guard)) {
             Route::get('/register', [Auth\RegisterController::class, 'create'])->name('register');
             Route::post('/register', [Auth\RegisterController::class, 'store'])
-                ->middleware(['throttle:10,1'.$budget, ValidateCaptcha::class])
+                ->middleware(['throttle:10,1' . $budget, ValidateCaptcha::class])
                 ->name('register.store');
         }
 
         if (Features::enabled(Features::login())) {
             Route::get('/login', [Auth\LoginController::class, 'create'])->name('login');
             Route::post('/login', [Auth\LoginController::class, 'store'])
-                ->middleware(['throttle:10,1'.$budget, ValidateCaptcha::class])
+                ->middleware(['throttle:10,1' . $budget, ValidateCaptcha::class])
                 ->name('login.store');
         }
 
@@ -81,14 +81,14 @@ Route::prefix($prefix)
                 ->name('password.request');
 
             Route::post('/forgot-password', [Auth\PasswordResetLinkController::class, 'store'])
-                ->middleware(['throttle:10,1'.$budget, ValidateCaptcha::class])
+                ->middleware(['throttle:10,1' . $budget, ValidateCaptcha::class])
                 ->name('password.email');
 
             Route::get('/reset-password/{token}', [Auth\NewPasswordController::class, 'create'])
                 ->name('password.reset');
 
             Route::post('/reset-password', [Auth\NewPasswordController::class, 'store'])
-                ->middleware(['throttle:10,1'.$budget, ValidateCaptcha::class])
+                ->middleware(['throttle:10,1' . $budget, ValidateCaptcha::class])
                 ->name('password.update');
         }
     });
@@ -125,10 +125,10 @@ if (Features::enabled(Features::updateProfileInformation())) {
                 ->name('user-profile-information.edit');
 
             Route::put('/user/profile-information', [Auth\UpdateProfileInformationController::class, 'update'])
-                ->middleware('throttle:6,1,authkit-preset-email-change:'.$scope)
+                ->middleware('throttle:6,1,authkit-preset-email-change:' . $scope)
                 ->name('user-profile-information.update');
 
-            Route::middleware('throttle:6,1,authkit-preset-email-change:'.$scope)->group(function (): void {
+            Route::middleware('throttle:6,1,authkit-preset-email-change:' . $scope)->group(function (): void {
                 Route::get('/user/email-change/verify', [Auth\EmailChangeController::class, 'show'])->name('user-email-change.verify');
                 Route::post('/user/email-change/verify', [Auth\EmailChangeController::class, 'confirm'])->name('user-email-change.confirm');
                 Route::post('/user/email-change/resend', [Auth\EmailChangeController::class, 'resend'])->name('user-email-change.resend');
@@ -174,11 +174,11 @@ if (Features::enabled(Features::emailVerification())) {
                 ->name('verification.notice');
 
             Route::get('/email/verify/{id}/{hash}', Auth\VerifyEmailController::class)
-                ->middleware(['signed', 'throttle:6,1'.$budget])
+                ->middleware(['signed', 'throttle:6,1' . $budget])
                 ->name('verification.verify');
 
             Route::post('/email/verification-notification', [Auth\EmailVerificationNotificationController::class, 'store'])
-                ->middleware(['throttle:6,1'.$budget])
+                ->middleware(['throttle:6,1' . $budget])
                 ->name('verification.send');
         });
 }
@@ -205,11 +205,11 @@ if (Features::enabled(Features::emailVerification())) {
         ->middleware(AuthPreset::webMiddleware())
         ->group(function () use ($auth, $active, $budget): void {
             Route::get('/email/verify/{id}/{hash}', FortifyVerifyEmailController::class)
-                ->middleware([$auth, $active, 'signed', 'throttle:6,1'.$budget])
+                ->middleware([$auth, $active, 'signed', 'throttle:6,1' . $budget])
                 ->name('verification.verify');
 
             Route::post('/email/verification-notification', [FortifyEmailVerificationNotificationController::class, 'store'])
-                ->middleware([$auth, $active, 'throttle:6,1'.$budget])
+                ->middleware([$auth, $active, 'throttle:6,1' . $budget])
                 ->name('verification.send');
         });
 }
@@ -274,7 +274,7 @@ Route::prefix($prefix)
 
 if (Features::enabled(Features::passkeys())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), $guest, ResolvePasskeyGuard::class, 'throttle:10,1'.$budget])
+        ->middleware([...AuthPreset::webMiddleware(), $guest, ResolvePasskeyGuard::class, 'throttle:10,1' . $budget])
         ->group(function (): void {
             Route::get('/passkeys/login/options', [Auth\PasskeyLoginController::class, 'index'])
                 ->name('passkey.login-options');
@@ -286,7 +286,7 @@ if (Features::enabled(Features::passkeys())) {
     // The confirmation ceremony is how a user satisfies password.confirm with a passkey, so it
     // cannot itself sit behind password.confirm.
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, ResolvePasskeyGuard::class, 'throttle:10,1'.$budget])
+        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, ResolvePasskeyGuard::class, 'throttle:10,1' . $budget])
         ->group(function (): void {
             Route::get('/passkeys/confirm/options', [Auth\PasskeyConfirmationController::class, 'index'])
                 ->name('passkey.confirm-options');
@@ -306,7 +306,7 @@ if (Features::enabled(Features::passkeys())) {
             ResolvePasskeyGuard::class,
             RequireUnlockedSession::class,
             config('fortify-options.passkeys.confirmPassword', true) ? AuthPreset::confirmMiddleware($guard) : null,
-            'throttle:10,1'.$budget,
+            'throttle:10,1' . $budget,
         ])))
         ->group(function (): void {
             Route::get('/user/passkeys/options', [Auth\PasskeyRegistrationController::class, 'index'])

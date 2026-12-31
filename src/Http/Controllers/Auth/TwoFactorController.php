@@ -4,26 +4,26 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
 
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
-use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Contracts\Auth\Factory;
-use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 use ReflectionMethod;
-use Simtabi\Laranail\AuthKit\Contracts\AccountLockoutInterface;
-use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
-use Simtabi\Laranail\AuthKit\Contracts\TwoFactorAuthenticationInterface;
-use Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted;
-use Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed;
-use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
-use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use BaconQrCode\Writer;
+use Illuminate\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Contracts\Auth\Factory;
+use BaconQrCode\Renderer\ImageRenderer;
+use Illuminate\Contracts\Events\Dispatcher;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Validation\ValidationException;
+use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\RendererStyle\RendererStyle;
+use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
+use Simtabi\Laranail\AuthKit\Contracts\AccountLockoutInterface;
+use Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed;
+use Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted;
+use Simtabi\Laranail\AuthKit\Contracts\TwoFactorAuthenticationInterface;
+use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
 
 final class TwoFactorController
 {
@@ -40,7 +40,7 @@ final class TwoFactorController
         $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         return view(AuthPreset::view('two-factor-settings'), [
-            'enabled' => $twoFactor->enabled($user),
+            'enabled'           => $twoFactor->enabled($user),
             'recoveryCodeCount' => count($twoFactor->recoveryCodes($user)),
         ]);
     }
@@ -169,7 +169,7 @@ final class TwoFactorController
         // The flag alone names no guard, so authkit reads the account beside it. Written as keys so
         // an authkit without `AuthKit::markTwoFactorVerified()` still works.
         $request->session()->put('authkit.two_factor_verified', true);
-        $request->session()->put('authkit.two_factor_verified_for.'.$pendingGuard, (string) $user->getAuthIdentifier());
+        $request->session()->put('authkit.two_factor_verified_for.' . $pendingGuard, (string) $user->getAuthIdentifier());
         $this->events->dispatch(new TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
 
         return redirect()->intended(AuthPreset::afterLoginRedirect());
