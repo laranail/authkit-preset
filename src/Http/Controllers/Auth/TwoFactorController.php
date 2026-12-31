@@ -169,7 +169,7 @@ final class TwoFactorController
         // The flag alone names no guard, so authkit reads the account beside it. Written as keys so
         // an authkit without `AuthKit::markTwoFactorVerified()` still works.
         $request->session()->put('authkit.two_factor_verified', true);
-        $request->session()->put('authkit.two_factor_verified_for.' . $pendingGuard, (string) $user->getAuthIdentifier());
+        $request->session()->put('authkit.two_factor_verified_for.'.$pendingGuard, (string) $user->getAuthIdentifier());
         $this->events->dispatch(new TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
 
         return redirect()->intended(AuthPreset::afterLoginRedirect());
