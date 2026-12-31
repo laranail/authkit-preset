@@ -166,12 +166,10 @@ final class TwoFactorController
         // disabled account, regenerates the session and dispatches SessionAuthenticated.
         $request->session()->forget(AuthKit::TWO_FACTOR_PENDING);
         $login->execute($user, $pendingGuard, (bool) ($pending['remember'] ?? false));
-        // An older authkit records the flag alone, with no guard on it.
-        if (method_exists(AuthKit::class, 'markTwoFactorVerified')) {
-            AuthKit::markTwoFactorVerified($request->session(), $pendingGuard, $user);
-        } else {
-            $request->session()->put('authkit.two_factor_verified', true);
-        }
+        // The flag alone names no guard, so authkit reads the account beside it. Written as keys so
+        // an authkit without `AuthKit::markTwoFactorVerified()` still works.
+        $request->session()->put('authkit.two_factor_verified', true);
+        $request->session()->put('authkit.two_factor_verified_for.' . $pendingGuard, (string) $user->getAuthIdentifier());
         $this->events->dispatch(new TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
 
         return redirect()->intended(AuthPreset::afterLoginRedirect());
