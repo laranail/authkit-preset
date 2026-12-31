@@ -84,6 +84,12 @@ class PresetServiceProvider extends PackageServiceProvider
 
         $this->mergeConfigFrom($this->packagePath('config/laranail/authkit-preset.php'), 'laranail.authkit-preset');
 
+        // After every register(), so a guard declared in one is seen, and before impersonator
+        // boots and reads its own config.
+        if (class_exists(\Simtabi\Laranail\Impersonator\Laravel\ImpersonationManager::class)) {
+            $this->app->booting(fn () => $this->app->make(Support\ImpersonationBridge::class)->configure());
+        }
+
         // Fortify retains its profile action as a singleton. Resolve the email link at call time
         // so its injected service cannot keep another request's guard or mutate shared config.
         $this->app->when(\Simtabi\Laranail\AuthKit\Services\EmailChange::class)
@@ -199,6 +205,8 @@ class PresetServiceProvider extends PackageServiceProvider
 
             $this->trustMountOrigins();
             $this->keepApiOffOtherMounts();
+            $this->connectImpersonation();
+            $this->separateGuardSessions();
             $this->linkMailsToMounts();
 
             // Applied to the whole web group rather than to this package's routes alone, because
@@ -388,6 +396,54 @@ class PresetServiceProvider extends PackageServiceProvider
         foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
             if ($route->getDomain() === null && str_starts_with((string) $route->getName(), $prefix)) {
                 $route->middleware(\Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RefuseForeignMountHost::class . ':primary');
+            }
+        }
+    }
+
+    private function separateGuardSessions(): void
+    {
+        $paths = array_column((array) config(key: 'laranail.authkit-preset.guards', default: []), 'session_paths');
+
+        if (array_filter($paths) !== []) {
+            // Global, so it runs before the `web` group starts the session.
+            $this->app->singleton(\Simtabi\Laranail\AuthKit\Preset\Http\Middleware\SelectGuardSession::class);
+            $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->pushMiddleware(\Simtabi\Laranail\AuthKit\Preset\Http\Middleware\SelectGuardSession::class);
+        }
+    }
+
+    private function connectImpersonation(): void
+    {
+        if (! class_exists(\Simtabi\Laranail\Impersonator\Laravel\ImpersonationManager::class)) {
+            return;
+        }
+
+        $bridge = $this->app->make(Support\ImpersonationBridge::class);
+
+        if ($bridge->declared() === null) {
+            return;
+        }
+
+        $bridge->listen($this->app->make(\Illuminate\Contracts\Events\Dispatcher::class));
+
+        // impersonator allows any signed-in operator when no gate is defined. Declaring which
+        // guard may impersonate is not saying which of its users, so nobody may until the
+        // application defines the ability.
+        $gate = $this->app->make(\Illuminate\Contracts\Auth\Access\Gate::class);
+        $ability = (string) config(key: 'laranail.impersonator.authorization.gate_ability', default: 'impersonate');
+
+        if ($ability !== '' && ! $gate->has($ability)) {
+            $gate->define($ability, static fn (): bool => false);
+        }
+
+        // In the `web` group, so it refuses before a route asks the operator for the target's
+        // password. API routes are not in that group and take it one by one.
+        $refusal = \Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RefuseWhileImpersonating::class;
+        $router = $this->app->make('router');
+        $router->pushMiddlewareToGroup('web', $refusal);
+
+        foreach ($router->getRoutes()->getRoutes() as $route) {
+            if (str_starts_with((string) $route->getName(), AuthKit::apiRouteNamePrefix())) {
+                $route->middleware($refusal);
             }
         }
     }

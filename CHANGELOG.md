@@ -16,6 +16,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   timeout, 30 day "remember me" and a `__Host-` session cookie name. The new cookie name signs
   signed-in users out once. See `docs/environment.md`.
 - An interactive install offers to replace Laravel's own `SESSION_LIFETIME=120` with 60.
+- `AuthPreset::addGuard()` declares a second kind of user with its own provider, reset table, mount
+  and session cookie. See `docs/guards.md`.
+- Mount options `middleware` and `session_paths`.
+- Optional impersonation across guards through `laranail/impersonator`: nobody may until the app
+  defines the `impersonate` gate, and account changes are refused while it lasts.
 
 ### Security
 

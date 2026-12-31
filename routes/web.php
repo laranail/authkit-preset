@@ -46,6 +46,13 @@ foreach ($mounts as $mount) {
         });
     };
 
+    $middleware = AuthPreset::mountMiddleware($guard);
+
+    if ($middleware !== []) {
+        $inner = $register;
+        $register = static fn () => Route::middleware($middleware)->group($inner);
+    }
+
     if ($domain !== null) {
         Route::domain($domain)->group($register);
     } elseif (AuthPreset::mountDomains() !== []) {

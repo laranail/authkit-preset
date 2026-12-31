@@ -32,6 +32,9 @@
     @endif
 </head>
 <body class="{{ $bodyClass }}">
+@if (app()->providerIsLoaded(\Simtabi\Laranail\Impersonator\Laravel\Providers\ImpersonatorServiceProvider::class))
+    <x-dynamic-component component="laranail-impersonator::banner" />
+@endif
 <main class="{{ $mainClass }}">
     <div class="{{ $contentClass }}">
         @if ($brand['logo_url'])

@@ -321,6 +321,44 @@ class AuthPreset
         return $mounts;
     }
 
+    /** Declare a second kind of user; see GuardBuilder. */
+    public static function addGuard(string $name): GuardBuilder
+    {
+        // @facade-call-exempt: Public static declaration API reads config at call time, never retaining request data.
+        return new GuardBuilder($name, app('config'));
+    }
+
+    /**
+     * Middleware a mount adds to its own routes.
+     *
+     * @return list<string>
+     */
+    public static function mountMiddleware(string $guard): array
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return array_values((array) config(key: "laranail.authkit-preset.guards.{$guard}.middleware", default: []));
+    }
+
+    /** The guard whose own session serves this path, the longest match winning; null for the shared one. */
+    public static function sessionGuardForPath(string $path): ?string
+    {
+        $found = null;
+        $length = 0;
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        foreach ((array) config(key: 'laranail.authkit-preset.guards', default: []) as $guard => $options) {
+            foreach ((array) ($options['session_paths'] ?? []) as $prefix) {
+                $prefix = trim((string) $prefix, '/');
+
+                if ($prefix !== '' && strlen($prefix) > $length && ($path === $prefix || str_starts_with($path, $prefix . '/'))) {
+                    [$found, $length] = [(string) $guard, strlen($prefix)];
+                }
+            }
+        }
+
+        return $found;
+    }
+
     /** @return list<string> */
     public static function mountDomains(): array
     {
