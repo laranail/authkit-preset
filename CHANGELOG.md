@@ -11,6 +11,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- A wrong current password on the change-password page counts once toward account lockout. AuthKit
+  0.7 counts it itself, and the preset counted it a second time.
 - A disabled account can no longer sign in with a passkey. The preset's passkey sign-in logged the
   guard in itself, skipping AuthKit's account status check; it now goes through
   `LoginUserInterface`, which also dispatches `SessionAuthenticated`.
