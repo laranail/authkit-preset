@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Security
 
 - The passkey browser client follows only same-origin redirects, so an off-origin or `javascript:`
@@ -26,6 +28,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Breaking:** `laranail/authkit` is required at `^0.6` (was `^0.5.1`). The README's repositories
   block now lists `laranail/otp`, which AuthKit and this package both require.
+- **Breaking:** `laranail/captcha` is required at `^0.2` (was `^0.1`), so every `APP_ENV` except `local`
+  and `testing` counts as production: test keys and the null provider are refused there. See
+  [captcha's upgrade guide](https://github.com/laranail/captcha/blob/main/UPGRADING.md).
 - The profile page now asks for a password confirmation first, including when someone follows an
   email-change link.
 - A locked account can no longer confirm or change its password, or use a two-factor code, until the
@@ -455,7 +460,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
   route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
-[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/laranail/authkit-preset/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/laranail/authkit-preset/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/laranail/authkit-preset/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/laranail/authkit-preset/compare/v0.3.2...v0.4.0
