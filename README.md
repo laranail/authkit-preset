@@ -38,7 +38,7 @@ php artisan laranail::authkit-preset.install
 ```
 
 See [installation](docs/installation.md) for the full walkthrough. The preset requires AuthKit
-`^0.6`. See [profile management](docs/profile-management.md).
+`^0.7`. See [profile management](docs/profile-management.md).
 
 ## Quick start guide and usage
 

@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-05
+
 ### Security
 
 - A disabled account can no longer sign in with a passkey. The preset's passkey sign-in logged the
@@ -32,6 +34,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Breaking:** `laranail/authkit` 0.7 and `laranail/captcha` 0.3 are required, for their security
+  fixes.
 - **Breaking:** `laranail/otp` 0.4 or later is required. The code field passes `size` to the OTP
   input, which 0.3 ignores.
 
@@ -500,7 +504,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
   route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
-[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/laranail/authkit-preset/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/laranail/authkit-preset/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/laranail/authkit-preset/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/laranail/authkit-preset/compare/v0.4.0...v0.5.0
