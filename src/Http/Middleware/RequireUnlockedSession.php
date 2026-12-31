@@ -48,6 +48,8 @@ final readonly class RequireUnlockedSession
 
     private function expired(Request $request): Response
     {
+        AuthPreset::signOutExpired(AuthPreset::guardForCurrentRoute());
+
         if ($request->expectsJson()) {
             return $this->json('session_expired', 401);
         }

@@ -16,6 +16,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   signed-in route except sign-out and the session lock now carries AuthKit's
   `laranail-authkit-active` middleware, which answers `403`. Nothing changes unless an account
   status is configured. Published route files keep their old middleware until republished.
+- A session that reaches AuthKit's absolute lifetime on an additional guard mount now signs that
+  guard out. AuthKit signs out only `laranail.authkit.guard`, so the mount's remember-me cookie
+  survived and signed the browser straight back in.
 
 ## [0.7.0] - 2026-12-30
 

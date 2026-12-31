@@ -7,6 +7,7 @@ namespace Simtabi\Laranail\AuthKit\Preset\Support;
 use LogicException;
 use InvalidArgumentException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
@@ -51,6 +52,23 @@ class AuthPreset
         }
 
         return null;
+    }
+
+    /**
+     * Sign the mount's guard out after AuthKit ended the session's lifetime.
+     *
+     * AuthKit signs out `laranail.authkit.guard` only. Flushing the session is not enough for any
+     * other guard: its remember-me cookie would sign the browser straight back in. Nothing happens
+     * when AuthKit has already signed this guard out.
+     */
+    public static function signOutExpired(string $guard): void
+    {
+        // @facade-call-exempt: Public static API acts on the current request's guard without retaining request state.
+        $instance = auth()->guard($guard);
+
+        if ($instance instanceof StatefulGuard && $instance->check()) {
+            $instance->logout();
+        }
     }
 
     /**
