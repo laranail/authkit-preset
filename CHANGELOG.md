@@ -33,6 +33,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - An additional mount offers no password reset while its broker writes to the same token table as
   another population's. Tokens are keyed by the email address alone, so give the broker its own
   `table`. See `docs/password-reset.md`.
+- With mount domains, an additional mount's host served the primary guard's REST API. It now
+  answers 404 there.
 
 Published route files are copies: republish `web.php` and `web-mount.php` to get these.
 

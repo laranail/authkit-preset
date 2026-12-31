@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use Illuminate\Auth\Notifications\ResetPassword;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use Workbench\App\Models\User;
+use Workbench\App\Models\Admin;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
-use Workbench\App\Models\Admin;
-use Workbench\App\Models\User;
 
 trait MountDomainEnvironment
 {
@@ -34,15 +34,15 @@ uses(MountDomainEnvironment::class);
 function domainAdmin(string $email = 'staff@example.test', ?string $password = null): Admin
 {
     return Admin::forceCreate([
-        'name' => 'Staff',
-        'email' => $email,
+        'name'     => 'Staff',
+        'email'    => $email,
         'password' => bcrypt($password ?? TestCredentials::password()),
     ]);
 }
 
 function adminSession(object $test, Admin $admin): object
 {
-    return $test->withSession(['login_admin_'.sha1(SessionGuard::class) => $admin->getAuthIdentifier()]);
+    return $test->withSession(['login_admin_' . sha1(SessionGuard::class) => $admin->getAuthIdentifier()]);
 }
 
 it('serves a mount on its own subdomain, and the primary mount on its path', function (): void {
@@ -129,9 +129,9 @@ it('completes a reset on the mount and changes only that population', function (
 
     $password = TestCredentials::password('replacement');
     $this->post('http://admin.example.test/reset-password', [
-        'token' => $token,
-        'email' => 'same@example.test',
-        'password' => $password,
+        'token'                 => $token,
+        'email'                 => 'same@example.test',
+        'password'              => $password,
         'password_confirmation' => $password,
     ])->assertRedirect('http://admin.example.test/login');
 
@@ -218,4 +218,11 @@ it('offers no password reset to a population sharing another one token table', f
     $this->post('http://admin.example.test/forgot-password', ['email' => 'same@example.test'])->assertNotFound();
 
     Notification::assertNotSentTo($admin, ResetPassword::class);
+});
+
+it('does not answer the primary guard\'s REST API on an additional mount\'s host', function (): void {
+    $url = route('laranail-auth-api.login', absolute: false);
+
+    $this->postJson('http://admin.example.test' . $url)->assertNotFound();
+    $this->postJson('http://localhost' . $url)->assertUnprocessable();
 });

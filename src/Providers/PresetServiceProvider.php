@@ -198,6 +198,7 @@ class PresetServiceProvider extends PackageServiceProvider
             }
 
             $this->trustMountOrigins();
+            $this->keepApiOffOtherMounts();
             $this->linkMailsToMounts();
 
             // Applied to the whole web group rather than to this package's routes alone, because
@@ -370,6 +371,25 @@ class PresetServiceProvider extends PackageServiceProvider
 
             return $limits;
         };
+    }
+
+    /**
+     * AuthKit's REST API signs in the primary guard, so an additional mount's host does not serve
+     * it. A route with a `domain` of its own already answers there and nowhere else.
+     */
+    private function keepApiOffOtherMounts(): void
+    {
+        if (Support\AuthPreset::mountDomains() === []) {
+            return;
+        }
+
+        $prefix = AuthKit::apiRouteNamePrefix();
+
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            if ($route->getDomain() === null && str_starts_with((string) $route->getName(), $prefix)) {
+                $route->middleware(\Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RefuseForeignMountHost::class . ':primary');
+            }
+        }
     }
 
     private function registerFortifyViews(): void
