@@ -28,15 +28,25 @@ Both keys are optional and default to `<guard>/<web prefix>` and `<guard>.`. The
 `config/auth.php`. Every mount requires the same route file rather than duplicating it, so a route
 added for one population cannot be forgotten for the others.
 
-On every mount, password confirmation, logout, registration and the passkey ceremonies use that
+On every mount, password confirmation, logout, registration (where allowed) and the passkey ceremonies use that
 mount's guard and its provider's model. `password.confirm` on an additional mount redirects to that
 mount's own confirmation page.
 
-**Registration is mounted for every population.** With `Features::registration()` on, anyone can
-create an account in an additional population at `<prefix>/register`, so a staff or admin mount is
-open to the public. If accounts there must be created some other way, do not rely on the mount for
-authorization: turn the registration feature off, or publish the route files and leave the register
-routes out of that mount.
+**An additional population registers nobody unless it opts in.** The primary mount registers as
+`Features::registration()` and AuthKit's registration policy say. An additional mount also needs
+`'registration' => true` (the boolean, nothing else):
+
+```php
+'guards' => [
+    'partner' => ['prefix' => 'partner/auth', 'name' => 'partner.', 'registration' => true],
+],
+```
+
+Without it the mount has no `register` or `register.store` route, its sign-in page shows no link,
+and the registration policy refuses any account created on its URLs, including a first sign-in with
+an identity provider through authkit-social-login and a published copy of the old route files. The
+preset wraps the bound `RegistrationPolicyInterface`, your own included, and only ever narrows it.
+Code of yours that creates accounts outside these mounts is not affected.
 
 With more than one mount, a password confirmation counts only for the guard and account that gave
 it. The package adds a middleware to the `web` group that stamps each confirmation made on a mounted

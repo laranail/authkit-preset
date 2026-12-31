@@ -58,6 +58,9 @@ return [
     | Both keys are optional and default to '<guard>/<web prefix>' and '<guard>.'. The guard
     | itself must exist in config/auth.php.
     |
+    | An additional mount registers nobody, whatever the features above say, unless it sets
+    | 'registration' => true. The primary mount is not affected.
+    |
     */
 
     'guards' => [],

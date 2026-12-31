@@ -24,7 +24,9 @@ use Simtabi\Laranail\AuthKit\Preset\Actions\CreateNewUser;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
 use Simtabi\Laranail\AuthKit\Preset\Commands\InstallCommand;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use Simtabi\Laranail\AuthKit\Contracts\RegistrationPolicyInterface;
 use Simtabi\Laranail\Package\Tools\Providers\PackageServiceProvider;
+use Simtabi\Laranail\AuthKit\Preset\Services\MountRegistrationPolicy;
 use Simtabi\Laranail\Package\Tools\Support\Routing\BareRouteNameAliases;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\OptionalSocialButtons;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\DeprecatedSocialButtons;
@@ -131,6 +133,13 @@ class PresetServiceProvider extends PackageServiceProvider
         // Registration on an additional mount creates and validates against that guard's provider
         // model, not the primary model AuthKit's create-user action resolves by default.
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        // Every path that creates an account asks AuthKit's registration policy. extend() wraps
+        // whatever is bound, an application's own policy included, and only ever narrows it.
+        $this->app->extend(
+            RegistrationPolicyInterface::class,
+            static fn (RegistrationPolicyInterface $policy): RegistrationPolicyInterface => new MountRegistrationPolicy($policy),
+        );
 
         // Hand the core's Turnstile rule over only while this package is actually protecting the
         // unauthenticated forms, which it does through ValidateCaptcha on register, login,

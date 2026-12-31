@@ -43,7 +43,7 @@ Route::middleware([...AuthPreset::webMiddleware(), 'auth:' . $guard, $active, Re
 
 Route::prefix($prefix)
     ->middleware([...AuthPreset::webMiddleware(), 'guest:' . $guard])
-    ->group(function (): void {
+    ->group(function () use ($guard): void {
         if (Features::enabled(Features::twoFactorAuthentication())) {
             Route::get('/two-factor/challenge', [TwoFactorController::class, 'challenge'])
                 ->name('two-factor.challenge');
@@ -52,7 +52,8 @@ Route::prefix($prefix)
                 ->name('two-factor.challenge.verify');
         }
 
-        if (Features::enabled(Features::registration())) {
+        // An additional mount registers nobody unless its `registration` option says so.
+        if (Features::enabled(Features::registration()) && AuthPreset::mountAllowsRegistration($guard)) {
             Route::get('/register', [Auth\RegisterController::class, 'create'])->name('register');
             Route::post('/register', [Auth\RegisterController::class, 'store'])
                 ->middleware(['throttle:10,1', ValidateCaptcha::class])

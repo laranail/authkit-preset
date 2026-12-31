@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
 use LogicException;
+use Illuminate\Routing\Route;
 use InvalidArgumentException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\StatefulGuard;
@@ -52,6 +53,50 @@ class AuthPreset
         }
 
         return null;
+    }
+
+    /**
+     * Whether a mount may create accounts. The primary mount always may, subject to the
+     * registration feature and AuthKit's policy; an additional one only when its `registration`
+     * option is `true`.
+     */
+    public static function mountAllowsRegistration(string $guard): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return $guard === self::guard() || config(key: "laranail.authkit-preset.guards.{$guard}.registration") === true;
+    }
+
+    /**
+     * `mountAllowsRegistration()` for the mount serving this request. True outside the mounts.
+     *
+     * The route has to carry the mount's name prefix and its URL prefix, so an application's own
+     * `admin.` routes are not taken for the mount when the route name prefix is empty.
+     */
+    public static function currentRouteAllowsRegistration(): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $route = request()->route();
+
+        if (! $route instanceof Route) {
+            return true;
+        }
+
+        $name = (string) $route->getName();
+        $uri = '/' . $route->uri() . '/';
+
+        // The primary prefix also matches additional mounts; prefer the most specific name.
+        $mounts = self::mounts();
+        usort($mounts, static fn (array $left, array $right): int => strlen($right['name']) <=> strlen($left['name']));
+
+        foreach ($mounts as $mount) {
+            $prefix = trim($mount['prefix'], '/');
+
+            if (str_starts_with($name, $mount['name']) && ($prefix === '' || str_contains($uri, "/{$prefix}/"))) {
+                return self::mountAllowsRegistration($mount['guard']);
+            }
+        }
+
+        return true;
     }
 
     /**
