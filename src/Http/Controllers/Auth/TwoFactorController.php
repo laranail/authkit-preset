@@ -4,29 +4,34 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth;
 
-use ReflectionMethod;
-use BaconQrCode\Writer;
-use Illuminate\View\View;
-use Illuminate\Http\Request;
-use Illuminate\Http\RedirectResponse;
-use BaconQrCode\Renderer\ImageRenderer;
-use Simtabi\Laranail\AuthKit\Support\AuthKit;
-use Illuminate\Validation\ValidationException;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
+use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
-use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
+use BaconQrCode\Writer;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Factory;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+use ReflectionMethod;
 use Simtabi\Laranail\AuthKit\Contracts\AccountLockoutInterface;
+use Simtabi\Laranail\AuthKit\Contracts\LoginUserInterface;
 use Simtabi\Laranail\AuthKit\Contracts\TwoFactorAuthenticationInterface;
+use Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted;
+use Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
+use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use Simtabi\Laranail\AuthKit\Support\AuthKit;
 
 final class TwoFactorController
 {
     use ResolvesAuthenticatedUser;
 
     public function __construct(
-        private \Illuminate\Contracts\Auth\Factory $auth,
-        private \Illuminate\Contracts\Events\Dispatcher $events,
+        private Factory $auth,
+        private Dispatcher $events,
         private AccountLockoutInterface $lockout,
     ) {}
 
@@ -35,7 +40,7 @@ final class TwoFactorController
         $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         return view(AuthPreset::view('two-factor-settings'), [
-            'enabled'           => $twoFactor->enabled($user),
+            'enabled' => $twoFactor->enabled($user),
             'recoveryCodeCount' => count($twoFactor->recoveryCodes($user)),
         ]);
     }
@@ -119,7 +124,7 @@ final class TwoFactorController
     {
         $pending = $request->session()->get(AuthKit::TWO_FACTOR_PENDING);
 
-        if (! is_array($pending)) {
+        if (! is_array($pending) || ($pending['guard'] ?? null) !== AuthPreset::guardForCurrentRoute()) {
             return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'));
         }
 
@@ -131,7 +136,9 @@ final class TwoFactorController
         $request->validate(['code' => ['required', 'string', 'min:6', 'max:21']]);
         $pending = $request->session()->get(AuthKit::TWO_FACTOR_PENDING);
 
-        if (! is_array($pending) || ! isset($pending['guard'], $pending['user_id'])) {
+        // A sign-in waiting on one guard is finished on that guard's page only.
+        if (! is_array($pending) || ! isset($pending['guard'], $pending['user_id'])
+            || $pending['guard'] !== AuthPreset::guardForCurrentRoute()) {
             return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'));
         }
 
@@ -145,7 +152,7 @@ final class TwoFactorController
 
         if ($user === null || ! $this->passesChallenge($twoFactor, $user, $request->string('code')->toString(), $pendingGuard)) {
             if ($user !== null) {
-                $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeFailed($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
+                $this->events->dispatch(new TwoFactorChallengeFailed($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
                 $this->refuseCode($user, $pendingGuard, $this->coreCountsFailures());
             }
 
@@ -159,15 +166,20 @@ final class TwoFactorController
         // disabled account, regenerates the session and dispatches SessionAuthenticated.
         $request->session()->forget(AuthKit::TWO_FACTOR_PENDING);
         $login->execute($user, $pendingGuard, (bool) ($pending['remember'] ?? false));
-        $request->session()->put('authkit.two_factor_verified', true);
-        $this->events->dispatch(new \Simtabi\Laranail\AuthKit\Preset\Events\TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
+        // An older authkit records the flag alone, with no guard on it.
+        if (method_exists(AuthKit::class, 'markTwoFactorVerified')) {
+            AuthKit::markTwoFactorVerified($request->session(), $pendingGuard, $user);
+        } else {
+            $request->session()->put('authkit.two_factor_verified', true);
+        }
+        $this->events->dispatch(new TwoFactorChallengeCompleted($user::class, (string) $user->getAuthIdentifier(), $pendingGuard));
 
         return redirect()->intended(AuthPreset::afterLoginRedirect());
     }
 
     private function passesChallenge(
         TwoFactorAuthenticationInterface $twoFactor,
-        \Illuminate\Contracts\Auth\Authenticatable $user,
+        Authenticatable $user,
         string $code,
         string $guard,
     ): bool {
@@ -185,7 +197,7 @@ final class TwoFactorController
      * Count a refused TOTP or recovery code toward the account's lockout, and turn the configured
      * limit into the same 429 a locked password check answers.
      */
-    private function refuseCode(\Illuminate\Contracts\Auth\Authenticatable $user, string $guard, bool $counted = false): void
+    private function refuseCode(Authenticatable $user, string $guard, bool $counted = false): void
     {
         $retryAfter = $counted
             ? $this->lockout->retryAfter($user, $guard)

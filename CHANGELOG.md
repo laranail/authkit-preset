@@ -25,6 +25,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Reset and verification mails asked for on an additional mount linked to the primary mount.
 - An additional mount without its own domain sent its users to the primary dashboard after sign-in
   (by password or passkey) and registration. It now uses its own dashboard and login page.
+- A two-factor sign-in started on one guard could be finished on another mount's challenge page.
+  It now returns to that mount's sign-in page.
+- Accounts with the same id on two guards shared the request limits on an additional mount's pages.
+  The primary mount's limits are unchanged.
+- An additional mount offers no password reset while its broker writes to the same token table as
+  another population's. Tokens are keyed by the email address alone, so give the broker its own
+  `table`. See `docs/password-reset.md`.
 
 Published route files are copies: republish `web.php` and `web-mount.php` to get these.
 
