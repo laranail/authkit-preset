@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Laravel\Fortify\Fortify;
 use Illuminate\Routing\Router;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,7 +19,9 @@ use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Support;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\AuthKit\Preset\Actions\CreateNewUser;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
@@ -118,7 +121,8 @@ class PresetServiceProvider extends PackageServiceProvider
         // redirects.* block was inert -- documented, configurable, and ignored. Resolved at
         // read time so a value set after boot still applies; null defers to the core.
         AuthKit::resolveRedirectsUsing(
-            fn (string $key): ?string => config(key: "laranail.authkit-preset.redirects.{$key}"),
+            fn (string $key): ?string => Support\AuthPreset::redirectFor($key, in_array($key, ['after_logout', 'after_password_reset'], true) ? 'login' : 'dashboard')
+                ?? config(key: "laranail.authkit-preset.redirects.{$key}"),
         );
 
         // Fortify derives several destinations from fortify.home, whose default is '/home' -- a
@@ -191,12 +195,80 @@ class PresetServiceProvider extends PackageServiceProvider
                 config()->set('passkeys.user_handle_secret', (string) config(key: 'app.key'));
             }
 
+            $this->trustMountOrigins();
+            $this->linkMailsToMounts();
+
             // Applied to the whole web group rather than to this package's routes alone, because
             // the pages that leak are the application's own -- a dashboard, an account page --
             // not the login form. The middleware returns early for a guest.
             $this->app->make('router')->pushMiddlewareToGroup('web', PreventAuthenticatedPageCaching::class);
             $this->app->make('router')->pushMiddlewareToGroup('web', ScopePasswordConfirmation::class);
         });
+    }
+
+    /** The recipient's mount's name for a route, or null when no mount of theirs registers it. */
+    private static function mountRouteName(object $account, string $route): ?string
+    {
+        $mount = Support\AuthPreset::mountForAccount($account);
+        $name = $mount === null ? null : $mount['name'] . $route;
+
+        return $name !== null && app('router')->has($name) ? $name : null;
+    }
+
+    /**
+     * A passkey ceremony is refused from an origin not listed, and Passkeys lists only app.url.
+     * A mount's host is added with app.url's scheme and port. The browser still requires the
+     * relying-party id to be that host or a parent of it.
+     */
+    private function trustMountOrigins(): void
+    {
+        $domains = Support\AuthPreset::mountDomains();
+
+        if ($domains === []) {
+            return;
+        }
+
+        $config = $this->app->make(ConfigRepository::class);
+        $url = (string) $config->get('app.url');
+        $scheme = parse_url($url, PHP_URL_SCHEME) ?: 'https';
+        $port = parse_url($url, PHP_URL_PORT);
+
+        $origins = array_map(
+            static fn (string $domain): string => $scheme . '://' . $domain . ($port ? ':' . $port : ''),
+            $domains,
+        );
+
+        $config->set('passkeys.allowed_origins', array_values(array_unique([...(array) $config->get('passkeys.allowed_origins', []), ...$origins])));
+    }
+
+    /**
+     * The reset and verification mails link to the bare `password.reset` and `verification.verify`,
+     * which are the primary mount's. A link asked for on another mount, or for a mount with its own
+     * host, points at that mount instead; a host-bound route also takes its host from config rather
+     * than from the request's Host header. A callback the application set first is left alone.
+     */
+    private function linkMailsToMounts(): void
+    {
+        if (count(Support\AuthPreset::mounts()) === 1 && Support\AuthPreset::mountDomains() === []) {
+            return;
+        }
+
+        if (ResetPassword::$createUrlCallback === null) {
+            ResetPassword::createUrlUsing(static function (mixed $notifiable, string $token): string {
+                $parameters = ['token' => $token, 'email' => $notifiable->getEmailForPasswordReset()];
+                $name = self::mountRouteName($notifiable, 'password.reset');
+
+                return $name === null ? url(route('password.reset', $parameters, false)) : route($name, $parameters);
+            });
+        }
+
+        if (VerifyEmail::$createUrlCallback === null) {
+            VerifyEmail::createUrlUsing(static fn (mixed $notifiable): string => URL::temporarySignedRoute(
+                self::mountRouteName($notifiable, 'verification.verify') ?? 'verification.verify',
+                now()->addMinutes((int) config('auth.verification.expire', 60)),
+                ['id' => $notifiable->getKey(), 'hash' => sha1((string) $notifiable->getEmailForVerification())],
+            ));
+        }
     }
 
     /**

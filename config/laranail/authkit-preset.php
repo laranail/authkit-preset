@@ -67,6 +67,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Host
+    |--------------------------------------------------------------------------
+    |
+    | Null serves the primary mount on every host, under the web prefix: example.com/auth/login.
+    | A host name serves it there only: set it to auth.example.com, with the web prefix empty if
+    | you like, for auth.example.com/login. Each entry under `guards` takes its own `domain`.
+    |
+    */
+
+    'domain' => env(key: 'AUTHKIT_PRESET_DOMAIN'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Route name prefix
     |--------------------------------------------------------------------------
     |

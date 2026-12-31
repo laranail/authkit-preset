@@ -7,6 +7,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A mount can have its own host: `laranail.authkit-preset.domain` (`AUTHKIT_PRESET_DOMAIN`) for the
+  primary one, `domain` on each entry under `guards`. See `docs/route-configuration.md`.
+- A `passwords` option on an additional mount names its password broker.
+
+### Security
+
+- Password reset on an additional mount used the primary population's broker, so it mailed and reset
+  the customer account that shared the address. It now uses the mount's own.
+- A signed-out visitor of an additional mount's page was sent to the primary mount's sign-in form,
+  and a signed-in one on its guest pages to the primary dashboard. Both now stay on the mount.
+- Reset and verification mails asked for on an additional mount linked to the primary mount.
+
+Published route files are copies: republish `web.php` and `web-mount.php` to get these.
+
 ## [0.8.0] - 2027-01-05
 
 ### Security

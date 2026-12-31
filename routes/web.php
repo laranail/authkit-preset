@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RefuseForeignMountHost;
 
 /*
 |--------------------------------------------------------------------------
@@ -19,18 +20,37 @@ use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 | Each mount requires the same file rather than duplicating it, so a route added for one
 | population cannot be forgotten for the others.
 |
+| A mount may also have its own host. Those are registered first: the router takes the first
+| match, and a mount without a host would otherwise answer their URLs.
+|
 */
 
-foreach (AuthPreset::mounts() as $mount) {
+AuthPreset::assertDistinctMounts();
+
+$mounts = AuthPreset::mounts();
+usort($mounts, static fn (array $left, array $right): int => isset($right['domain']) <=> isset($left['domain']));
+
+foreach ($mounts as $mount) {
     $prefix = $mount['prefix'];
     $guard = $mount['guard'];
     $isPrimaryMount = $mount['primary'];
+    $domain = $mount['domain'] ?? null;
 
-    // Positional, not named: Route::name() resolves through RouteRegistrar::__call, which reads
-    // $parameters[0]. A named argument leaves that slot empty and the value degrades to true, so
-    // every route silently gained a "1" name prefix -- route('login') became route('1login').
-    Route::name($mount['name'])->group(function () use ($prefix, $guard, $isPrimaryMount): void {
-        $publishedMount = __DIR__ . '/laranail-authkit-preset-web-mount.php';
-        require is_file($publishedMount) ? $publishedMount : __DIR__ . '/web-mount.php';
-    });
+    $register = static function () use ($mount, $prefix, $guard, $isPrimaryMount): void {
+        // Positional, not named: Route::name() resolves through RouteRegistrar::__call, which reads
+        // $parameters[0]. A named argument leaves that slot empty and the value degrades to true, so
+        // every route silently gained a "1" name prefix -- route('login') became route('1login').
+        Route::name($mount['name'])->group(function () use ($prefix, $guard, $isPrimaryMount): void {
+            $publishedMount = __DIR__ . '/laranail-authkit-preset-web-mount.php';
+            require is_file($publishedMount) ? $publishedMount : __DIR__ . '/web-mount.php';
+        });
+    };
+
+    if ($domain !== null) {
+        Route::domain($domain)->group($register);
+    } elseif (AuthPreset::mountDomains() !== []) {
+        Route::middleware(RefuseForeignMountHost::class)->group($register);
+    } else {
+        $register();
+    }
 }

@@ -56,8 +56,54 @@ as it did before. Your
 own routes behind `password.confirm`, and packages that read the timestamp outside the mounts, still
 see Laravel's single session value.
 
-Password reset on every mount still uses Fortify's one password broker, and the guest redirect for a
-signed-out visitor still goes to the primary mount's login page.
+A signed-out visitor of an additional mount goes to that mount's login page. Password reset on it
+uses its own population: the broker its `passwords` option names, else Fortify's when it shares the
+primary guard's provider, else the first broker in `auth.passwords` for its provider. With none, the
+mount offers no reset. Give each broker its own token table: the rows are keyed by email address.
+
+## Subdomain or path
+
+Every mount sits under a path on any host: `example.com/auth/login`. Give a mount a `domain` to
+serve it on that host only, with an empty prefix if you like:
+
+```php
+// config/laranail/authkit-preset.php
+'domain' => 'auth.example.com',          // AUTHKIT_PRESET_DOMAIN; the primary mount
+'prefix' => ['web' => ''],               // auth.example.com/login
+
+'guards' => [
+    'admin' => ['domain' => 'admin.example.com', 'prefix' => '', 'name' => 'admin.'],
+],
+```
+
+A mount may not claim the host of `app.url` unless the primary mount has a domain too.
+A domain is a bare host name; route parameters are not supported. Two mounts may not share a host
+and prefix, and the application refuses to boot if they do. A mount without a domain answers 404 on
+a host another mount claims. A mount with its own domain redirects to its own dashboard and login
+page after sign-in, registration, reset and sign-out; its `redirects` option (`after_login` and so
+on) overrides that.
+
+Reset and verification links point at a mount that loads the recipient's model, and a mount with a domain
+takes its host from config, not from the request. A `createUrlUsing` callback your application
+registers wins. Set `TrustProxies` and `TrustHosts` either way.
+
+Passkeys: each mount domain is added to `passkeys.allowed_origins` with `app.url`'s scheme and port.
+`passkeys.relying_party_id` (the host of `app.url`) must be that host or a parent of it.
+
+Social sign-in and the REST API do not follow mount domains. Published route files must be
+republished to get any of this.
+
+### Choosing, and session cookies
+
+| Layout | Session cookie (`SESSION_DOMAIN`) | Notes |
+| --- | --- | --- |
+| `example.com/auth/` | unset (host only) | The simplest and safest. Start here. |
+| `admin.example.com` for a second population | unset | Each host has its own session, so staff and customer sessions never mix. |
+| `auth.example.com` signing in for `example.com` | `.example.com` | Every subdomain can read and set the cookie. Use only when you control all of them. |
+
+A host-only cookie set by `auth.example.com` is not sent to `example.com`, so the third layout needs
+the shared cookie. To sign in across domains you do not all control, use a protocol (OAuth or SAML),
+not a shared cookie.
 
 Published route files and published views are copies. Republish them (or merge the changes) to get
 the per-mount controllers, links and confirmation middleware.
