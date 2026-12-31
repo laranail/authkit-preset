@@ -12,6 +12,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A disabled account can no longer sign in with a passkey. The preset's passkey sign-in logged the
   guard in itself, skipping AuthKit's account status check; it now goes through
   `LoginUserInterface`, which also dispatches `SessionAuthenticated`.
+- A session signed in before its account was disabled no longer reaches the preset's pages. Every
+  signed-in route except sign-out and the session lock now carries AuthKit's
+  `laranail-authkit-active` middleware, which answers `403`. Nothing changes unless an account
+  status is configured. Published route files keep their old middleware until republished.
 
 ## [0.7.0] - 2026-12-30
 
