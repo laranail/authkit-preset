@@ -12,6 +12,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A mount can have its own host: `laranail.authkit-preset.domain` (`AUTHKIT_PRESET_DOMAIN`) for the
   primary one, `domain` on each entry under `guards`. See `docs/route-configuration.md`.
 - A `passwords` option on an additional mount names its password broker.
+- The installer writes safer session defaults where unset: a 60 minute idle and 24 hour overall
+  timeout, 30 day "remember me" and a `__Host-` session cookie name. The new cookie name signs
+  signed-in users out once. See `docs/environment.md`.
 
 ### Security
 
@@ -20,6 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A signed-out visitor of an additional mount's page was sent to the primary mount's sign-in form,
   and a signed-in one on its guest pages to the primary dashboard. Both now stay on the mount.
 - Reset and verification mails asked for on an additional mount linked to the primary mount.
+- An additional mount without its own domain sent its users to the primary dashboard after sign-in
+  (by password or passkey) and registration. It now uses its own dashboard and login page.
 
 Published route files are copies: republish `web.php` and `web-mount.php` to get these.
 

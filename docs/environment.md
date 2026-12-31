@@ -12,6 +12,8 @@ keys are explained in [Configuration](configuration.md).
 | `AUTHKIT_PRESET_ROUTE_NAME_PREFIX` |
 | `AUTHKIT_PRESET_WEB_PREFIX` |
 | `AUTHKIT_PRESET_DOMAIN` |
+| `AUTHKIT_PRESET_REMEMBER_MINUTES` | unset (Laravel: 400 days) | How long "remember me" lasts. The installer writes `43200` (30 days). |
+| `AUTHKIT_PRESET_HOST_COOKIE` | `false` | Name the session cookie `__Host-…` where valid. The installer writes `true`. |
 | `CAPTCHA_PROVIDER` |
 | `AUTHKIT_PRESET_AFTER_LOGIN` |
 | `AUTHKIT_PRESET_AFTER_REGISTRATION` |
@@ -35,6 +37,25 @@ php artisan route:list
 Check the configured route prefix and guard, then rebuild the configuration cache as part of your
 deployment. Never commit filled provider-secret or signing-key variables. A variable mentioned by
 a different package does not configure this package unless explicitly mapped here.
+
+## Session defaults the installer writes
+
+The installer adds these where an env file has no value of its own, and never replaces one:
+
+| Variable | Value | Effect |
+| --- | --- | --- |
+| `SESSION_LIFETIME` | `60` | Laravel's inactivity timeout, in minutes. A new Laravel app already sets `120`: change it by hand. |
+| `AUTHKIT_SESSIONS_ABSOLUTE_LIFETIME_MINUTES` | `1440` | A session ends a day after sign-in, however busy. Needs the `authkit_session_states` table. |
+| `AUTHKIT_PRESET_REMEMBER_MINUTES` | `43200` | "Remember me" lasts 30 days, on every mount guard without its own `remember`. |
+| `AUTHKIT_PRESET_HOST_COOKIE` | `true` | `__Host-` session cookie, only when Secure, `Path=/` and no `SESSION_DOMAIN`. |
+
+Renaming the session cookie signs every signed-in user out once. A script or proxy rule that reads
+the old cookie name needs the new one.
+
+The absolute lifetime applies to requests through AuthKit's session lock: the preset's own pages,
+and application routes with the `laranail-authkit-unlocked` middleware. Add it to every signed-in
+route. A "remember me" cookie can start a new session after one ends; leave the checkbox out where
+every sign-in must be fresh.
 
 ---
 

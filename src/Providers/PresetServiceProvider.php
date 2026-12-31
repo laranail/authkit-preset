@@ -162,6 +162,8 @@ class PresetServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        Support\SessionDefaults::apply($this->app->make(ConfigRepository::class));
+
         $this->registerCommands();
         $this->registerComponents();
         $this->loadViews();

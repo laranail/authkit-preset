@@ -80,6 +80,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sessions
+    |--------------------------------------------------------------------------
+    |
+    | `remember_minutes` is how long "remember me" lasts on every mount guard that sets no
+    | `remember` of its own in config/auth.php; unset, Laravel's 400 days apply.
+    | `host_cookie` gives the session cookie the `__Host-` name prefix when it is Secure, for `/`
+    | and has no domain, which stops a sibling subdomain setting it. Changing the name signs
+    | everyone out once. The installer turns both on.
+    |
+    */
+
+    'session' => [
+        'remember_minutes' => env(key: 'AUTHKIT_PRESET_REMEMBER_MINUTES'),
+        'host_cookie'      => env(key: 'AUTHKIT_PRESET_HOST_COOKIE', default: false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Route name prefix
     |--------------------------------------------------------------------------
     |

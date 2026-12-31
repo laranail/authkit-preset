@@ -18,4 +18,5 @@ return [
     'routes'               => 'Publish the preset route files.',
     'views'                => 'Publish the preset Blade views.',
     'environment'          => 'Append missing session and selected captcha variables to .env and .env.example.',
+    'environment_kept' => ':key is already set, so it was left alone. The recommended value is :value.',
 ];
