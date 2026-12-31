@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- A disabled account can no longer sign in with a passkey. The preset's passkey sign-in logged the
+  guard in itself, skipping AuthKit's account status check; it now goes through
+  `LoginUserInterface`, which also dispatches `SessionAuthenticated`.
+
 ## [0.7.0] - 2026-12-30
 
 ### Security
