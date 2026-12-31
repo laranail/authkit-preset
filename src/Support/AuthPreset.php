@@ -485,7 +485,7 @@ class AuthPreset
      * The redirect for a request on an additional mount, or null to use the package-wide one.
      *
      * The package-wide defaults are the primary mount's pages, which another guard cannot open. A
-     * mount's `redirects` option wins; without one, a mount with its own host uses its own page.
+     * mount's `redirects` option wins; without one, the mount uses its own page.
      */
     public static function redirectFor(string $key, string $page): ?string
     {
@@ -502,11 +502,11 @@ class AuthPreset
             return $configured;
         }
 
-        // A mount without its own host keeps the package-wide redirect, as before domains existed.
+        // Every additional mount lands on its own page, whether it has a host or only a prefix.
         foreach (self::mounts() as $mount) {
             // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-            if ($mount['guard'] === $guard && isset($mount['domain']) && app('router')->has($mount['name'] . $page)) {
-                return route(self::routeNameForCurrentRoute($page));
+            if ($mount['guard'] === $guard && app('router')->has($mount['name'] . $page)) {
+                return route($mount['name'] . $page);
             }
         }
 

@@ -171,7 +171,7 @@ it('clears the admin remembered login cookie when logging out on the admin mount
         ->withCookie($cookieName, $admin->getAuthIdentifier() . '|' . $admin->getRememberToken() . '|' . hash('sha256', 'stale'))
         ->post(route('laranail-auth.admin.logout'));
 
-    $response->assertRedirect('/')
+    $response->assertRedirect(route('laranail-auth.admin.login'))
         ->assertCookieExpired($cookieName);
     $this->assertGuest('admin');
 });
@@ -187,7 +187,7 @@ it('registers a new admin on the admin guard and in the admin population', funct
         'password_confirmation' => $password,
     ]);
 
-    $response->assertRedirect(config('laranail.authkit-preset.redirects.after_registration'))->assertSessionHasNoErrors();
+    $response->assertRedirect(route('laranail-auth.admin.dashboard'))->assertSessionHasNoErrors();
 
     $admin = Admin::query()->where('email', 'new-admin@example.test')->first();
 
@@ -239,7 +239,8 @@ it('logs a passkey into the admin guard only when the credential belongs to the 
 
     $this->withSession(['passkey.verification_options' => $serialized])
         ->postJson(route('laranail-auth.admin.passkey.login'), ['credential' => multiGuardAssertionPayload()])
-        ->assertOk();
+        ->assertOk()
+        ->assertJson(['redirect' => route('laranail-auth.admin.dashboard')]);
 
     $this->assertAuthenticatedAs($admin, 'admin');
     $this->assertGuest('web');

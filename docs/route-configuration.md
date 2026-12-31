@@ -79,9 +79,9 @@ serve it on that host only, with an empty prefix if you like:
 A mount may not claim the host of `app.url` unless the primary mount has a domain too.
 A domain is a bare host name; route parameters are not supported. Two mounts may not share a host
 and prefix, and the application refuses to boot if they do. A mount without a domain answers 404 on
-a host another mount claims. A mount with its own domain redirects to its own dashboard and login
-page after sign-in, registration, reset and sign-out; its `redirects` option (`after_login` and so
-on) overrides that.
+a host another mount claims. An additional mount, with a domain or only a prefix, redirects to its own
+dashboard and login page after sign-in, registration, reset and sign-out; its `redirects` option
+(`after_login` and so on) overrides that.
 
 Reset and verification links point at a mount that loads the recipient's model, and a mount with a domain
 takes its host from config, not from the request. A `createUrlUsing` callback your application
