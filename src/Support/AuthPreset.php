@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
 use LogicException;
+use Illuminate\Routing\Route;
 use InvalidArgumentException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
 
 class AuthPreset
@@ -29,6 +33,12 @@ class AuthPreset
 
     public static function guardForCurrentRoute(): string
     {
+        return self::mountGuardForCurrentRoute() ?? self::guard();
+    }
+
+    /** The guard of the mount serving this request, or null when the route belongs to no mount. */
+    public static function mountGuardForCurrentRoute(): ?string
+    {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         $name = request()->route()?->getName() ?? '';
 
@@ -42,7 +52,153 @@ class AuthPreset
             }
         }
 
-        return self::guard();
+        return null;
+    }
+
+    /**
+     * Whether a mount may create accounts. The primary mount always may, subject to the
+     * registration feature and AuthKit's policy; an additional one only when its `registration`
+     * option is `true`.
+     */
+    public static function mountAllowsRegistration(string $guard): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return $guard === self::guard() || config(key: "laranail.authkit-preset.guards.{$guard}.registration") === true;
+    }
+
+    /**
+     * `mountAllowsRegistration()` for the mount serving this request. True outside the mounts.
+     *
+     * The route has to carry the mount's name prefix and its URL prefix, so an application's own
+     * `admin.` routes are not taken for the mount when the route name prefix is empty.
+     */
+    public static function currentRouteAllowsRegistration(): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $route = request()->route();
+
+        if (! $route instanceof Route) {
+            return true;
+        }
+
+        $name = (string) $route->getName();
+        $uri = '/' . $route->uri() . '/';
+
+        // The primary prefix also matches additional mounts; prefer the most specific name.
+        $mounts = self::mounts();
+        usort($mounts, static fn (array $left, array $right): int => strlen($right['name']) <=> strlen($left['name']));
+
+        foreach ($mounts as $mount) {
+            $prefix = trim($mount['prefix'], '/');
+
+            if (str_starts_with($name, $mount['name']) && ($prefix === '' || str_contains($uri, "/{$prefix}/"))) {
+                return self::mountAllowsRegistration($mount['guard']);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Sign the mount's guard out after AuthKit ended the session's lifetime.
+     *
+     * AuthKit signs out `laranail.authkit.guard` only. Flushing the session is not enough for any
+     * other guard: its remember-me cookie would sign the browser straight back in. Nothing happens
+     * when AuthKit has already signed this guard out.
+     */
+    public static function signOutExpired(string $guard): void
+    {
+        // @facade-call-exempt: Public static API acts on the current request's guard without retaining request state.
+        $instance = auth()->guard($guard);
+
+        if ($instance instanceof StatefulGuard && $instance->check()) {
+            $instance->logout();
+        }
+    }
+
+    /**
+     * The `password.confirm` middleware for a mount.
+     *
+     * Laravel's middleware redirects to the bare `password.confirm` route, which is the primary
+     * mount's page and signs in against the primary guard. An additional mount has to name its own.
+     */
+    public static function confirmMiddleware(string $guard): string
+    {
+        foreach (self::mounts() as $mount) {
+            if ($mount['guard'] === $guard && ! $mount['primary']) {
+                return 'password.confirm:' . $mount['name'] . 'password.confirm';
+            }
+        }
+
+        return 'password.confirm';
+    }
+
+    /**
+     * The Eloquent model class behind a guard's configured provider, or null when it has none.
+     *
+     * Additional mounts can serve a distinct user population -- staff on an `admin` guard with an
+     * `Admin` model beside customers on `web` -- so anything that creates or looks up a user on a
+     * mount has to follow the guard's provider rather than the package's primary user model.
+     */
+    public static function modelForGuard(string $guard): ?string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $provider = config(key: "auth.guards.{$guard}.provider");
+        if (! is_string($provider) || $provider === '') {
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            $provider = config(key: 'auth.defaults.provider');
+        }
+
+        if (! is_string($provider) || $provider === '') {
+            return null;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $model = config(key: "auth.providers.{$provider}.model");
+
+        return is_string($model) && $model !== '' ? $model : null;
+    }
+
+    /**
+     * Whether a passkey's owner belongs to the population served by the given guard.
+     *
+     * Passkey rows store only an id, and two guards can have populations with overlapping ids. The
+     * guard signs in by id, so its own provider must load the very same row (connection, table and
+     * key) for that id. A class check is not enough: an `Admin` model that extends `User` is an
+     * `instanceof User`, and signing its id into the `web` guard would open another account.
+     */
+    public static function passkeyBelongsToGuard(\Laravel\Passkeys\Passkey $passkey, string $guard): bool
+    {
+        $owner = $passkey->getRelationValue('user');
+
+        if (! $owner instanceof Model || ! $owner instanceof Authenticatable) {
+            return false;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $name = config(key: "auth.guards.{$guard}.provider");
+
+        if (! is_string($name) || $name === '') {
+            return false;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $account = auth()->createUserProvider($name)?->retrieveById($owner->getAuthIdentifier());
+
+        return $account instanceof Model && $account->is($owner);
+    }
+
+    /**
+     * Whether a passkey belongs to the exact account authenticated on the current mount.
+     *
+     * Model::is() compares the table/connection as well as the key, so an admin and a customer
+     * holding the same id on separate providers are not treated as the same owner.
+     */
+    public static function passkeyOwnedByUser(\Laravel\Passkeys\Passkey $passkey, Authenticatable $user): bool
+    {
+        $owner = $passkey->getRelationValue('user');
+
+        return $owner instanceof Model && $user instanceof Model && $owner->is($user);
     }
 
     public static function webPrefix(): string
@@ -128,7 +284,7 @@ class AuthPreset
      * Additional populations are configured under `guards` and each gets its own URL prefix and
      * route-name prefix, so `admin.login` sits beside `login` without either shadowing the other.
      *
-     * @return array<int, array{guard: string, prefix: string, name: string}>
+     * @return array<int, array{guard: string, prefix: string, name: string, primary: bool}>
      */
     public static function mounts(): array
     {

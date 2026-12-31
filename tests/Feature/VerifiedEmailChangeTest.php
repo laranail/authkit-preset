@@ -6,6 +6,7 @@ use Workbench\App\Models\User;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Simtabi\Laranail\AuthKit\Services\EmailChange;
+use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 use Simtabi\Laranail\AuthKit\Notifications\VerifyEmailChange;
 
 uses(Tests\Concerns\UsesPublishedPresetViews::class);
@@ -16,6 +17,12 @@ beforeEach(function (): void {
     $this->user = User::factory()->create(['email' => 'original@example.test']);
 });
 afterEach(fn () => $this->removePublishedPresetViews());
+
+/** Signed in with the password freshly confirmed, as the password.confirm middleware requires. */
+function emailChangeBrowser(Tests\TestCase $test, User $user): Tests\TestCase
+{
+    return $test->withSession(['auth.password_confirmed_at' => time()])->actingAs($user);
+}
 
 function presetEmailNotification(): VerifyEmailChange
 {
@@ -30,7 +37,7 @@ function presetEmailProof(): string
 }
 
 it('completes a verified change through the published profile and confirmation forms', function (): void {
-    $form = $this->presetForm($this->actingAs($this->user)->get(route('user-profile-information.edit'))->assertOk()->getContent(), 'email');
+    $form = $this->presetForm(emailChangeBrowser($this, $this->user)->get(route('user-profile-information.edit'))->assertOk()->getContent(), 'email');
     expect($form['method'])->toBe('put');
     $this->{$form['method']}($form['action'], [...$form['fields'], 'name' => 'Updated', 'email' => 'NEW@example.test'])
         ->assertRedirect()->assertSessionHasNoErrors();
@@ -53,7 +60,7 @@ it('completes a verified change through the published profile and confirmation f
 it('resends with a fresh proof and cancels without changing the active email', function (): void {
     app(EmailChange::class)->request($this->user, 'new@example.test');
     $oldProof = presetEmailProof();
-    $this->actingAs($this->user)->post(route('laranail-auth.user-email-change.resend'))->assertRedirect(route('user-profile-information.edit'))->assertSessionHas('status', 'email-change-sent');
+    emailChangeBrowser($this, $this->user)->post(route('laranail-auth.user-email-change.resend'))->assertRedirect(route('user-profile-information.edit'))->assertSessionHas('status', 'email-change-sent');
     $newProof = presetEmailProof();
     expect($newProof)->not->toBe($oldProof);
     $this->post(route('laranail-auth.user-email-change.confirm'), ['token' => $oldProof])->assertSessionHasErrorsIn('emailChange', ['email']);
@@ -76,7 +83,7 @@ it('shows useful errors for expired invalid and foreign-account links without fl
         $user = User::factory()->create();
     }
     $before = $user->email;
-    $this->actingAs($user)->post(route('laranail-auth.user-email-change.confirm'), ['token' => $proof])
+    emailChangeBrowser($this, $user)->post(route('laranail-auth.user-email-change.confirm'), ['token' => $proof])
         ->assertRedirect(route('user-profile-information.edit'))->assertSessionHasErrorsIn('emailChange')->assertSessionMissing('_old_input.token');
     expect($user->fresh()->email)->toBe($before);
     if ($reason === 'expired') {
@@ -89,7 +96,7 @@ it('rejects duplicate targets at request and confirmation and renders the error 
         app(EmailChange::class)->request($this->user, 'taken@example.test');
     }
     User::factory()->create(['email' => 'taken@example.test']);
-    $this->actingAs($this->user);
+    emailChangeBrowser($this, $this->user);
     if ($afterRequest) {
         $this->post(route('laranail-auth.user-email-change.confirm'), ['token' => presetEmailProof()])->assertSessionHasErrorsIn('emailChange', ['email']);
     } else {
@@ -105,20 +112,20 @@ it('requires authentication on every email-change browser endpoint', function (s
 })->with([['get', 'verify'], ['post', 'confirm'], ['post', 'resend'], ['delete', 'destroy']]);
 
 it('does not offer confirmation when the proof or pending change is missing', function (): void {
-    $this->actingAs($this->user)->get(route('laranail-auth.user-email-change.verify'))->assertOk()
+    emailChangeBrowser($this, $this->user)->get(route('laranail-auth.user-email-change.verify'))->assertOk()
         ->assertSee('This email change is unavailable or expired.')->assertDontSee('name="token"', false);
 });
 
 it('preserves an explicitly configured client verification URL', function (): void {
     config(['laranail.authkit.email_change.verification_url' => 'https://client.example.test/change?token={token}']);
-    $this->actingAs($this->user)->put(route('user-profile-information.update'), ['name' => 'Updated', 'email' => 'new@example.test'])->assertRedirect()->assertSessionHasNoErrors();
+    emailChangeBrowser($this, $this->user)->put(route('user-profile-information.update'), ['name' => 'Updated', 'email' => 'new@example.test'])->assertRedirect()->assertSessionHasNoErrors();
     expect(presetEmailNotification()->url)->toStartWith('https://client.example.test/change?token=')
         ->and(config('laranail.authkit.email_change.verification_url'))->toBe('https://client.example.test/change?token={token}');
 });
 
 it('throttles profile changes and mail resends together', function (): void {
     app(EmailChange::class)->request($this->user, 'new@example.test');
-    $this->actingAs($this->user);
+    emailChangeBrowser($this, $this->user);
     for ($i = 0; $i < 6; $i++) {
         $this->post(route('laranail-auth.user-email-change.resend'))->assertRedirect()->assertSessionHasNoErrors();
     }
@@ -132,7 +139,7 @@ it('requires a valid csrf token before applying an email change', function (): v
     $proof = presetEmailProof();
     $csrf = bin2hex(random_bytes(20));
     $environment = app('env');
-    $this->actingAs($this->user)->withSession(['_token' => $csrf]);
+    emailChangeBrowser($this, $this->user)->withSession(['_token' => $csrf]);
     app()->instance('env', 'production');
     try {
         $this->post(route('laranail-auth.user-email-change.confirm'), ['token' => $proof])->assertStatus(419);
@@ -146,7 +153,7 @@ it('requires a valid csrf token before applying an email change', function (): v
 });
 
 it('returns a signed-out user to email confirmation after signing in through the published form', function (): void {
-    $password = Simtabi\Laranail\Package\Tools\Testing\TestCredentials::password('confirmation');
+    $password = TestCredentials::password('confirmation');
     $this->user->forceFill(['password' => $password])->save();
     app(EmailChange::class)->request($this->user, 'new@example.test');
     $url = presetEmailNotification()->url;
@@ -154,6 +161,24 @@ it('returns a signed-out user to email confirmation after signing in through the
     $form = $this->presetForm($this->get(route('login'))->assertOk()->getContent(), 'password');
     $this->{$form['method']}($form['action'], [...$form['fields'], 'email' => $this->user->email, 'password' => $password])
         ->assertRedirect($url)->assertSessionHasNoErrors();
+    $this->get($url)->assertRedirect(route('password.confirm'));
+    $this->post(route('password.confirm.store'), ['password' => $password])
+        ->assertRedirect($url)->assertSessionHasNoErrors();
     $this->get($url)->assertOk()->assertSee('new@example.test')->assertSee('name="token"', false);
     expect($this->user->fresh()->email)->toBe('original@example.test');
+});
+
+it('requires a fresh password confirmation to view or confirm an email change', function (): void {
+    app(EmailChange::class)->request($this->user, 'new@example.test');
+    $proof = presetEmailProof();
+
+    $this->actingAs($this->user)->get(route('laranail-auth.user-email-change.verify', ['token' => $proof]))
+        ->assertRedirect(route('password.confirm'));
+    $this->actingAs($this->user)->post(route('laranail-auth.user-email-change.confirm'), ['token' => $proof])
+        ->assertRedirect(route('password.confirm'));
+    expect($this->user->fresh()->email)->toBe('original@example.test');
+
+    emailChangeBrowser($this, $this->user)->post(route('laranail-auth.user-email-change.confirm'), ['token' => $proof])
+        ->assertRedirect(route('user-profile-information.edit'))->assertSessionHasNoErrors();
+    expect($this->user->fresh()->email)->toBe('new@example.test');
 });

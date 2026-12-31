@@ -12,6 +12,15 @@ class RegisterController extends AbstractRegisterController
 {
     public function create(): View
     {
+        // Submitting is refused by the registration policy; a published copy of the old routes
+        // must not show a form either.
+        abort_unless(AuthPreset::currentRouteAllowsRegistration(), 404);
+
         return view(view: AuthPreset::view(page: 'register'));
+    }
+
+    protected function guard(): string
+    {
+        return AuthPreset::guardForCurrentRoute();
     }
 }

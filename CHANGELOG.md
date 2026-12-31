@@ -7,6 +7,88 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- A disabled account can no longer sign in with a passkey. The preset's passkey sign-in logged the
+  guard in itself, skipping AuthKit's account status check; it now goes through
+  `LoginUserInterface`, which also dispatches `SessionAuthenticated`.
+- A session signed in before its account was disabled no longer reaches the preset's pages. Every
+  signed-in route except sign-out and the session lock now carries AuthKit's
+  `laranail-authkit-active` middleware, which answers `403`. Nothing changes unless an account
+  status is configured. Published route files keep their old middleware until republished.
+- A session that reaches AuthKit's absolute lifetime on an additional guard mount now signs that
+  guard out. AuthKit signs out only `laranail.authkit.guard`, so the mount's remember-me cookie
+  survived and signed the browser straight back in.
+- **Breaking:** with no built assets, the layout loads Tailwind's browser build from
+  `cdn.jsdelivr.net` only in the `local` and `testing` environments. It used to load it everywhere,
+  running a third-party script on the password pages in production. Build your assets
+  (`npm run build`), or set `AUTHKIT_PRESET_TAILWIND_CDN=true` to keep the old behaviour. Published
+  layout views keep the old line until republished.
+- **Breaking:** an additional guard mount no longer registers anyone unless it opts in with
+  `'registration' => true`. Every mount used to offer public sign-up while registration was on, so
+  anyone could create an account on an `admin` mount. A mount that has not opted in has no register
+  routes, and the registration policy refuses accounts created on its URLs, a first provider
+  sign-in through authkit-social-login included. The primary mount is unchanged.
+
+### Changed
+
+- **Breaking:** `laranail/otp` 0.4 or later is required. The code field passes `size` to the OTP
+  input, which 0.3 ignores.
+
+### Upgrading
+
+- **Additional guard mounts:** add `'registration' => true` to each entry of
+  `laranail.authkit-preset.guards` that must keep public sign-up:
+  `'partner' => ['prefix' => 'partner/auth', 'name' => 'partner.', 'registration' => true]`.
+  Leave it off staff and admin mounts, and review the accounts already registered on them.
+- **Republish published route files and views**
+  (`php artisan vendor:publish --tag=laranail::authkit-preset-routes --force`, and the same with
+  `laranail::authkit-preset-views`, after saving your changes). An old route copy still mounts the
+  register routes, which now answer `404` for the form and create no account on submit. A login
+  view published before 0.3.0 links to a route that no longer exists and fails on such a mount.
+
+## [0.7.0] - 2026-12-30
+
+### Security
+
+- The passkey browser client follows only same-origin redirects, so an off-origin or `javascript:`
+  target reloads the page instead (#90).
+- `--email-verification` now adds `MustVerifyEmail` to the authentication model. Without it Laravel's
+  `verified` middleware admitted unverified users (#91).
+- Additional guard mounts use their own guard for password confirmation, logout, registration and
+  passkeys (#92). A password confirmation made for one guard or account no longer satisfies another
+  mount, and `password.confirm` on an additional mount redirects to that mount's page. A passkey is
+  accepted only when the mount guard's provider loads its owner.
+- Password confirmation, password update and two-factor routes have their own per-account and per-IP
+  limiters, and wrong passwords and codes count toward account lockout (#93).
+- The profile and email-change routes require `password.confirm`
+  ([authkit#148](https://github.com/laranail/authkit/issues/148)).
+
+### Changed
+
+- **Breaking:** `laranail/authkit` is required at `^0.6` (was `^0.5.1`). The README's repositories
+  block now lists `laranail/otp`, which AuthKit and this package both require.
+- **Breaking:** `laranail/captcha` is required at `^0.2` (was `^0.1`), so every `APP_ENV` except `local`
+  and `testing` counts as production: test keys and the null provider are refused there. See
+  [captcha's upgrade guide](https://github.com/laranail/captcha/blob/main/UPGRADING.md).
+- The profile page now asks for a password confirmation first, including when someone follows an
+  email-change link.
+- A locked account can no longer confirm or change its password, or use a two-factor code, until the
+  lock ends or the password is reset.
+- The two-factor routes use named limiters (`laranail-authkit-preset-*`), with budgets under
+  `laranail.authkit-preset.throttles`.
+- Re-running the installer warns when `resources/js/passkeys.js` differs from the shipped file, and
+  `--force` backs it up and replaces it (#94).
+
+### Upgrading
+
+- Read AuthKit's upgrading guide for 0.6 first. API tokens are now held to their abilities, so an
+  API client needs `user:read`, `user:update-profile` or `user:update-password` for the routes it
+  calls, and tokens issued under other ability names must be reissued. Run `php artisan migrate`.
+- Run the installer with `--passkeys --force` (or copy the file) to update the passkey client, then
+  rebuild assets.
+- Republish any published route files and views; the copies keep the old behaviour.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added
@@ -418,7 +500,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `laranail::authkit-preset.install` command; and vendor-scoped names throughout, with the bare
   route names Laravel itself resolves kept working through the URL generator's missing-name hook.
 
-[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/laranail/authkit-preset/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/laranail/authkit-preset/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/laranail/authkit-preset/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/laranail/authkit-preset/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/laranail/authkit-preset/compare/v0.3.2...v0.4.0

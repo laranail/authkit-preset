@@ -8,6 +8,9 @@ See [the API routes guide in `laranail/authkit`](https://github.com/laranail/aut
 This package still installs what the API needs when you run its installer with `--api`: Sanctum's
 `HasApiTokens` trait on the authenticatable model, and the `personal_access_tokens` migration.
 
+AuthKit 0.6 holds API tokens to their abilities: a token without the one a route names is answered
+`403`. The preset's browser pages use the session and are not affected.
+
 ---
 
 [← Docs index](../README.md#documentation)

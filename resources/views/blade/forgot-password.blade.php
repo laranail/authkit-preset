@@ -12,7 +12,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('password.email') }}" class="space-y-6">
+    <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.email')) }}" class="space-y-6">
         @csrf
 
         <div>
@@ -46,7 +46,7 @@
         </div>
 
         <div class="text-center">
-            <a href="{{ route('login') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500">
+            <a href="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('login')) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500">
                 Back to login
             </a>
         </div>

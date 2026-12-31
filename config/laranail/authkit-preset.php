@@ -58,6 +58,9 @@ return [
     | Both keys are optional and default to '<guard>/<web prefix>' and '<guard>.'. The guard
     | itself must exist in config/auth.php.
     |
+    | An additional mount registers nobody, whatever the features above say, unless it sets
+    | 'registration' => true. The primary mount is not affected.
+    |
     */
 
     'guards' => [],
@@ -116,6 +119,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sensitive route throttles
+    |--------------------------------------------------------------------------
+    |
+    | Named limiters for authenticated credential checks: password confirmation, password update,
+    | and two-factor management. Each endpoint has its own counter, and every request is counted
+    | against both a per-account budget (`max_attempts`) and a per-client-IP budget
+    | (`per_ip_max_attempts`), in the same `decay_minutes` window. A guest route such as the
+    | sign-in challenge has no account, so only its per-IP budget applies.
+    |
+    */
+
+    'throttles' => [
+        'password_confirmation'     => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'password_update'           => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_begin'          => ['max_attempts' => 10, 'per_ip_max_attempts' => 20, 'decay_minutes' => 1],
+        'two_factor_confirm'        => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_disable'        => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_recovery_codes' => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'two_factor_challenge'      => ['max_attempts' => 5, 'per_ip_max_attempts' => 5, 'decay_minutes' => 1],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Code Input
     |--------------------------------------------------------------------------
     |
@@ -136,6 +162,20 @@ return [
     'bot_protection' => [
         'provider' => env(key: 'CAPTCHA_PROVIDER', default: 'turnstile'),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tailwind CDN fallback
+    |--------------------------------------------------------------------------
+    |
+    | With no built assets, the layout can load Tailwind's browser build from cdn.jsdelivr.net. That
+    | runs a third party's script on the pages where people type passwords, so null (the default)
+    | allows it in the `local` and `testing` environments only. Set true to allow it everywhere, or
+    | false to never load it. Elsewhere, build your assets.
+    |
+    */
+
+    'tailwind_cdn' => env(key: 'AUTHKIT_PRESET_TAILWIND_CDN'),
 
     /*
     |--------------------------------------------------------------------------

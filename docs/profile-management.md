@@ -1,7 +1,9 @@
 # Profile management
 
 Keep `Features::updateProfileInformation()` enabled to register the profile and email-change
-browser routes. They use the configured web middleware and `auth:<guard>` on each mount.
+browser routes. They use the configured web middleware, `auth:<guard>` and `password.confirm` on
+each mount: the profile page and every email-change action require a fresh password confirmation
+(through `GET /auth/user/confirm-password`, or an emailed code) before they proceed.
 
 | Method and default path | Behavior |
 | --- | --- |
@@ -12,7 +14,10 @@ browser routes. They use the configured web middleware and `auth:<guard>` on eac
 | `POST /auth/user/email-change/resend` | Send a fresh proof to the pending address, invalidating the previous proof. |
 | `DELETE /auth/user/email-change` | Cancel the pending change and keep the active address. |
 
-The current email and verification state stay active until the new address is proved. The form
+The current email and verification state stay active until the new address is proved. What a
+confirmed change does to tokens, other browsers, the remember token and the old address is decided by
+`laranail/authkit`: 0.6 revokes every API token, and ends other sessions on the database session
+driver ([authkit#148](https://github.com/laranail/authkit/issues/148)). The form
 shows the active address in the email field and the pending address separately. Saving an unchanged
 email while editing the name leaves an existing pending change intact. To replace the pending
 address, submit another new address; to discard it, use Cancel email change.

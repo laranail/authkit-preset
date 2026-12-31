@@ -13,7 +13,7 @@
     @endif
 
     <div class="flex items-center justify-between">
-        <form method="POST" action="{{ route('verification.send') }}">
+        <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('verification.send')) }}">
             @csrf
             <button
                 type="submit"
@@ -23,7 +23,7 @@
             </button>
         </form>
 
-        <form method="POST" action="{{ route('logout') }}">
+        <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('logout')) }}">
             @csrf
             <button
                 type="submit"

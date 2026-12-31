@@ -8,7 +8,7 @@ Set `AUTHKIT_PRESET_ROUTES_MODE=published` only after publishing the routes and 
 
 ## Guards and middleware
 
-Guest web pages use the configured `web` middleware list plus `guest:<AUTHKIT_PRESET_GUARD>`. Logout, profile, password update, passkey management, verification prompt, and verification actions use the same web middleware plus `auth:<guard>`. API routes ship from `laranail/authkit` and use `laranail.authkit.api.middleware` (`api`, `throttle:60,1` by default); protected API account routes use the configured token guards (`sanctum` by default).
+Guest web pages use the configured `web` middleware list plus `guest:<AUTHKIT_PRESET_GUARD>`. Logout, profile, password update, passkey management, verification prompt, and verification actions use the same web middleware plus `auth:<guard>`; profile and email-change routes also require `password.confirm`. API routes ship from `laranail/authkit` and use `laranail.authkit.api.middleware` (`api`, `throttle:60,1` by default); protected API account routes use the configured token guards (`sanctum` by default).
 
 The package also registers `GET /dashboard`, independent of the web prefix, with the web middleware and `auth:<guard>`. It is a basic authenticated view and not a substitute for application authorization; replace or remove it when it does not suit the application.
 
@@ -27,6 +27,40 @@ The web routes are mounted once per configured population, so an application wit
 Both keys are optional and default to `<guard>/<web prefix>` and `<guard>.`. The guard must exist in
 `config/auth.php`. Every mount requires the same route file rather than duplicating it, so a route
 added for one population cannot be forgotten for the others.
+
+On every mount, password confirmation, logout, registration (where allowed) and the passkey ceremonies use that
+mount's guard and its provider's model. `password.confirm` on an additional mount redirects to that
+mount's own confirmation page.
+
+**An additional population registers nobody unless it opts in.** The primary mount registers as
+`Features::registration()` and AuthKit's registration policy say. An additional mount also needs
+`'registration' => true` (the boolean, nothing else):
+
+```php
+'guards' => [
+    'partner' => ['prefix' => 'partner/auth', 'name' => 'partner.', 'registration' => true],
+],
+```
+
+Without it the mount has no `register` or `register.store` route, its sign-in page shows no link,
+and the registration policy refuses any account created on its URLs, including a first sign-in with
+an identity provider through authkit-social-login and a published copy of the old route files. The
+preset wraps the bound `RegistrationPolicyInterface`, your own included, and only ever narrows it.
+Code of yours that creates accounts outside these mounts is not affected.
+
+With more than one mount, a password confirmation counts only for the guard and account that gave
+it. The package adds a middleware to the `web` group that stamps each confirmation made on a mounted
+route and hides one stamped for someone else, so moving between populations asks for the password
+again. A confirmation recorded by a route outside the mounts carries no stamp and counts on every mount,
+as it did before. Your
+own routes behind `password.confirm`, and packages that read the timestamp outside the mounts, still
+see Laravel's single session value.
+
+Password reset on every mount still uses Fortify's one password broker, and the guest redirect for a
+signed-out visitor still goes to the primary mount's login page.
+
+Published route files and published views are copies. Republish them (or merge the changes) to get
+the per-mount controllers, links and confirmation middleware.
 
 `GET /dashboard` is the exception: it sits outside the prefix at a bare path, so it belongs to the
 primary mount only. A second population registering it again would claim the same URI behind its own

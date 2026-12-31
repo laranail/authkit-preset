@@ -17,7 +17,7 @@
             @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::registration())
                 && $registrationPolicy->allows(\Simtabi\Laranail\AuthKit\Enums\RegistrationPath::Password))
                 {{ __('laranail/authkit-preset::messages.login.no_account') }}
-                <a href="{{ route('register') }}" class="font-semibold text-indigo-600 hover:text-indigo-500">
+                <a href="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('register')) }}" class="font-semibold text-indigo-600 hover:text-indigo-500">
                     {{ __('laranail/authkit-preset::messages.login.register') }}
                 </a>
             @endif
@@ -31,7 +31,7 @@
 
     <x-laranail-authkit-preset::social-buttons />
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-6">
+    <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('login')) }}" class="space-y-6">
         @csrf
 
         {{--
@@ -98,7 +98,7 @@
             </div>
 
             @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::passwordReset()))
-                <a href="{{ route('password.request') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500">
+                <a href="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.request')) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500">
                     {{ __('laranail/authkit-preset::messages.login.forgot') }}
                 </a>
             @endif
@@ -123,8 +123,8 @@
         <div
             class="mt-6"
             data-passkey-login
-            data-passkey-login-options-url="{{ route('passkey.login-options') }}"
-            data-passkey-login-url="{{ route('passkey.login') }}"
+            data-passkey-login-options-url="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('passkey.login-options')) }}"
+            data-passkey-login-url="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('passkey.login')) }}"
         >
             <p class="mb-3 text-sm text-red-600" data-passkey-error hidden></p>
             <button

@@ -3,7 +3,7 @@
         <h2 class="text-2xl font-bold tracking-tight text-gray-900">Set a new password</h2>
     </div>
 
-    <form method="POST" action="{{ route('password.update') }}" class="space-y-6">
+    <form method="POST" action="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.update')) }}" class="space-y-6">
         @csrf
 
         <input type="hidden" name="token" value="{{ $request->route('token') }}">

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Workbench\App\Models;
 
-use Laravel\Passkeys\Passkey;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Workbench\App\Support\PasskeyMorphMany;
+use Simtabi\Laranail\AuthKit\Models\Passkey;
 use Workbench\Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
