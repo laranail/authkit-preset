@@ -21,7 +21,7 @@
     "require": {
         "php": "^8.5",
         "laranail/authkit": "^0.6",
-        "laranail/captcha": "^0.1",
+        "laranail/captcha": "^0.2",
         "laranail/console": "^0.1.9",
         "laranail/enumerator": "^0.1",
         "laranail/otp": "^0.3 || ^0.4",
@@ -57,7 +57,7 @@
             ]
         },
         "branch-alias": {
-            "dev-main": "0.6.x-dev"
+            "dev-main": "0.7.x-dev"
         }
     },
     "scripts": {
