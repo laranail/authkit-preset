@@ -16,6 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Name columns can be `name` or `first_name` and `last_name`, and a username page appears when
   AuthKit signs people in with a username. `laranail/username` rules apply when it is installed.
 - A `profile_update` throttle, and `routes/web-account.php` in the published route files.
+- A security questions page in the account area, when AuthKit has them on. It needs the first
+  AuthKit release after 0.7.0-rc.5.
 
 ### Changed
 

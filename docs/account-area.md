@@ -37,10 +37,11 @@ Without either, the application fails as the routes load, and says which.
 | `/account/username` | Username | that feature, and AuthKit signs in with a username | yes |
 | `/account/email` | Change the address; resend or cancel a pending change | profile information feature | yes |
 | `/account/password` | Change the password; asks for the current one | update passwords feature | no |
-| `/account/security` | Links to the three pages below | always | no |
+| `/account/security` | Links to the security pages below | always | no |
 | `/account/security/two-factor` | Authenticator setup and recovery codes | two-factor on or required | yes |
 | `/account/security/passkeys` | Passkeys | passkeys feature | for changes |
 | `/account/security/sessions` | Signed-in devices | always | yes |
+| `/account/security/questions` | Security questions | AuthKit has them on | yes |
 | `/account/data` | Export your data, close the account | account lifecycle feature | yes |
 
 A feature that is off has no route and no link. The writes are throttled. An impersonated session
@@ -101,9 +102,23 @@ names apply too.
 
 Password rules are AuthKit's, including `laranail/password` when it is installed and turned on.
 
+## Security questions
+
+The page appears when AuthKit has security questions and
+`laranail.authkit.security_questions.enabled` is on. It needs the first AuthKit release after
+0.7.0-rc.5, and AuthKit's migration:
+
+```bash
+php artisan vendor:publish --tag=laranail::authkit-security-question-migrations
+```
+
+Saving replaces the earlier answers, which are never shown again. Answers can be guessed or looked
+up, so use them on top of another proof, never as the only way back into an account.
+
 ## Views
 
-The new pages are `account-profile`, `account-username`, `account-email` and `account-security`;
+The new pages are `account-profile`, `account-username`, `account-email`,
+`account-security` and `account-security-questions`;
 override them like any other page. The navigation is the `account-nav` component. A layout or
 `dashboard-layout` component published before this release does not include it, so publish the views
 again or add `<x-laranail-authkit-preset::account-nav />`.

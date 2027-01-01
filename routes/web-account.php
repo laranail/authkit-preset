@@ -75,6 +75,11 @@ Route::prefix($account['path'])
             Route::get('/security/passkeys', [Auth\PasskeysController::class, 'index'])->name('security.passkeys');
         }
 
+        if (AuthPreset::securityQuestionsEnabled()) {
+            Route::get('/security/questions', [Account\SecurityQuestionsController::class, 'edit'])->middleware($confirm)->name('security.questions');
+            Route::put('/security/questions', [Account\SecurityQuestionsController::class, 'update'])->middleware([$confirm, 'throttle:laranail-authkit-preset-profile-update'])->name('security.questions.update');
+        }
+
         if (Features::enabled(Features::accountLifecycle())) {
             Route::get('/data', [Auth\AccountController::class, 'show'])->middleware($confirm)->name('data');
         }
