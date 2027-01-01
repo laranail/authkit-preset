@@ -7,15 +7,14 @@ use Workbench\App\Models\User;
 use Workbench\App\Models\Admin;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
-use Simtabi\Laranail\AuthKit\Preset\Support\GuardBuilder;
 
 final class VerifiedStaff extends Illuminate\Foundation\Auth\User implements MustVerifyEmail
 {
     protected $table = 'users';
 }
 
-/** Several guards in one chain, one of them requiring a verified address. */
-trait GuardRegistrarEnvironment
+/** What a guard's mount refuses, and what requiring a verified address covers. */
+trait GuardMountSafetyEnvironment
 {
     protected function defineEnvironment($app): void
     {
@@ -24,15 +23,14 @@ trait GuardRegistrarEnvironment
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('fortify.features', [...$app['config']->get('fortify.features', []), Features::emailVerification()]);
 
-        AuthPreset::registerGuard()
-            ->for('admin', fn (GuardBuilder $admin) => $admin->model(Admin::class)->prefix('admin/auth')->dashboard('/admin'))
-            ->for('staff', fn (GuardBuilder $staff) => $staff->model(VerifiedStaff::class)->prefix('staff/auth')->requireVerifiedEmail());
+        AuthPreset::addGuard('admin')->model(Admin::class)->prefix('admin/auth')->dashboard('/admin')->register();
+        AuthPreset::addGuard('staff')->model(VerifiedStaff::class)->prefix('staff/auth')->requireVerifiedEmail()->register();
     }
 }
 
-uses(GuardRegistrarEnvironment::class);
+uses(GuardMountSafetyEnvironment::class);
 
-it('registers every guard in the chain with its own mount', function (): void {
+it('gives each guard its own mount', function (): void {
     expect(config('auth.guards.admin.provider'))->toBe('admins')
         ->and(config('auth.guards.staff.provider'))->toBe('staff')
         ->and(route('laranail-auth.admin.login', absolute: false))->toBe('/admin/auth/login')
@@ -64,4 +62,9 @@ it('refuses two mounts on one path even with no host configured', function (): v
     config()->set('laranail.authkit-preset.guards.admin.prefix', AuthPreset::webPrefix());
 
     expect(fn () => AuthPreset::assertDistinctMounts())->toThrow(InvalidArgumentException::class);
+});
+
+it('refuses a guard registered after boot, which would have no pages', function (): void {
+    expect(fn () => AuthPreset::addGuard('partner')->model(Illuminate\Foundation\Auth\User::class)->register())
+        ->toThrow(LogicException::class, 'register()');
 });

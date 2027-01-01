@@ -9,7 +9,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `AuthPreset::registerGuard()->for()` declares several guards in one chain.
 - `GuardBuilder::requireVerifiedEmail()`.
 - The devices page signs out all other browsers, or everywhere including this one.
 - `preset()` on AuthKit's fluent chain: features, paths, branding, redirects, code fields, throttles
@@ -20,6 +19,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Two mounts on the same host and prefix are now refused even when no mount has a host. Before, the
   later one silently took the other's sign-in pages.
+- A guard registered from `boot()` is refused. It was defined with no pages, without a word.
 - `GuardBuilder::middleware()` refuses `auth`, `verified` and `password.confirm`, which put the
   sign-in pages behind sign-in. Use `requireVerifiedEmail()` for verification.
 

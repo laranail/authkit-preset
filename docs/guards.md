@@ -20,13 +20,21 @@ AuthPreset::addGuard('admin')
 
 ## Several guards in one chain
 
-`registerGuard()->for()` takes the same builder and registers each guard as its closure returns:
+Declare them all on AuthKit's chain, one `registerGuard()` each (AuthKit's next release; earlier
+ones call it `registersImplementation()`):
 
 ```php
-AuthPreset::registerGuard()
-    ->for('admin', fn (GuardBuilder $admin) => $admin->model(Admin::class)->prefix('admin/auth')->dashboard('/admin'))
-    ->for('staff', fn (GuardBuilder $staff) => $staff->model(Staff::class)->domain('staff.example.com')->prefix('auth'));
+AuthKit::configure()
+    ->registerGuard('admin', fn (GuardSetup $admin) => $admin
+        ->model(Admin::class)
+        ->mount(fn (GuardBuilder $pages) => $pages->prefix('admin/auth')->dashboard('/admin')))
+    ->registerGuard('staff', fn (GuardSetup $staff) => $staff
+        ->model(Staff::class)
+        ->mount(fn (GuardBuilder $pages) => $pages->domain('staff.example.com')->prefix('auth')));
 ```
+
+Declare guards in `register()`. The mounts are read as the package boots, so one added from `boot()`
+would have no pages, and is refused.
 
 ## Paths, and the `web` middleware group
 
@@ -75,11 +83,11 @@ It refuses the primary guard, and a model, provider or reset table another guard
 
 ## Inside AuthKit's chain
 
-`AuthKit::configure()->registersImplementation()` describes a guard once; `mount()` adds its pages,
+`AuthKit::configure()->registerGuard()` describes a guard once; `mount()` adds its pages,
 handing you the same builder with the model, provider and reset table already set:
 
 ```php
-AuthKit::configure()->registersImplementation('admin', fn (GuardSetup $admin) => $admin
+AuthKit::configure()->registerGuard('admin', fn (GuardSetup $admin) => $admin
     ->model(Admin::class)
     ->mount(fn (GuardBuilder $mount) => $mount->prefix('admin/auth')->dashboard('/admin')));
 ```
@@ -93,7 +101,7 @@ A guard can come from four places. All of them end up as ordinary `auth.*` confi
 | Where | Use it for |
 |---|---|
 | `config/auth.php` | guards your application already has |
-| `AuthKit::configure()->registersImplementation()` in a provider's `register()` | one call per kind of user; `mount()` adds its pages |
+| `AuthKit::configure()->registerGuard()` in a provider's `register()` | one call per kind of user; `mount()` adds its pages |
 | `AuthPreset::addGuard()` in a provider's `register()` | the same, for an application that does not use the chain |
 | `guards` in `config/laranail/authkit-preset.php` | mounting pages for a guard `config/auth.php` already defines |
 
@@ -141,8 +149,8 @@ The guards, in your provider:
 public function register(): void
 {
     AuthKit::configure()
-        ->registersImplementation('web', fn (GuardSetup $customers) => $customers->primary())
-        ->registersImplementation('staff', fn (GuardSetup $staff) => $staff
+        ->registerGuard('web', fn (GuardSetup $customers) => $customers->primary())
+        ->registerGuard('staff', fn (GuardSetup $staff) => $staff
             ->model(Staff::class)
             ->rememberFor(480)
             ->mount(fn (GuardBuilder $pages) => $pages->prefix('staff/auth')->dashboard('/staff')));

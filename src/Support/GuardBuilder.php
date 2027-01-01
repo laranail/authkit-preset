@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
+use LogicException;
 use InvalidArgumentException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Simtabi\Laranail\AuthKit\Support\AuthKitBuilder;
 use Illuminate\Contracts\Config\Repository as Config;
 
 /**
@@ -215,6 +217,12 @@ final class GuardBuilder
             if (($broker['table'] ?? null) === $table && $name !== $provider) {
                 $this->refuse(sprintf('would share the [%s] reset table with the [%s] broker', $table, $name));
             }
+        }
+
+        // The mounts are read as the package boots, so a guard added later would have no pages.
+        // @facade-call-exempt: Static declaration API asks whether boot has passed, retaining nothing.
+        if (app()->bound(AuthKitBuilder::BOOTED)) {
+            throw new LogicException(sprintf('laranail/authkit-preset: register the [%s] guard from a service provider\'s register(), not boot().', $this->name));
         }
 
         $this->config->set('auth.guards.' . $this->name, $this->rememberMinutes === null

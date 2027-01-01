@@ -321,12 +321,6 @@ class AuthPreset
         return $mounts;
     }
 
-    /** Declare several kinds of user in one chain; see GuardRegistrar. */
-    public static function registerGuard(): GuardRegistrar
-    {
-        return new GuardRegistrar;
-    }
-
     /** Declare a second kind of user; see GuardBuilder. */
     public static function addGuard(string $name): GuardBuilder
     {
