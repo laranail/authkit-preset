@@ -23,6 +23,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Simtabi\Laranail\AuthKit\Support\GuardSetup;
+use Simtabi\Laranail\AuthKit\Support\AuthKitBuilder;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\AuthKit\Preset\Actions\CreateNewUser;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
@@ -84,6 +85,14 @@ class PresetServiceProvider extends PackageServiceProvider
         $this->app->bind(InstallCommand::class, fn (): InstallCommand => new InstallCommand($this->package));
 
         $this->mergeConfigFrom($this->packagePath('config/laranail/authkit-preset.php'), 'laranail.authkit-preset');
+
+        // `->preset(...)` in AuthKit's chain: pages, templates, branding and the rest of this config.
+        AuthKitBuilder::macro('preset', function (Closure $preset): AuthKitBuilder {
+            /** @var AuthKitBuilder $this */
+            $preset(app(Support\PresetSetup::class));
+
+            return $this;
+        });
 
         // `->mount(...)` inside AuthKit's registersImplementation(): the same GuardBuilder as
         // AuthPreset::addGuard(), filled with what that call already said about the guard.

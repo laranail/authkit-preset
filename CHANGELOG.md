@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `preset()` on AuthKit's fluent chain: features, paths, branding, redirects, code fields, throttles
+  and per-page templates from a service provider.
+- `views`: render one page from the application's own view.
+
+### Added
+
 - `mount()` inside AuthKit's `registersImplementation()` mounts a guard's pages. Needs
   `laranail/authkit` `^0.7.0-rc.3`.
 - A worked SaaS example (customers and staff roles) in `docs/guards.md`, with a test.

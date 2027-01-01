@@ -206,6 +206,9 @@ return [
     |
     */
 
+    // Pages rendered from the application's own view instead: ['login' => 'auth.sign-in'].
+    'views' => [],
+
     'tailwind_cdn' => env(key: 'AUTHKIT_PRESET_TAILWIND_CDN'),
 
     /*

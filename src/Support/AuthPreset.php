@@ -607,10 +607,15 @@ class AuthPreset
      */
     public static function view(string $page): string
     {
-        return match (self::stack()) {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $own = config(key: 'laranail.authkit-preset.views.' . $page);
+
+        $view = is_string($own) && $own !== '' ? $own : match (self::stack()) {
             FrontendStack::Blade => 'laranail/authkit-preset::blade.' . $page,
             default              => throw new LogicException('The configured laranail/authkit-preset stack is not installed.'),
         };
+
+        return $view;
     }
 
     private static function namedBroker(string $guard): ?string
