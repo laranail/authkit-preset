@@ -42,7 +42,9 @@ address. Every other signed-in page of the preset is behind the lock, and
 `GET /auth/user/sessions` (`user-sessions.index`) lists the browsers signed in to the account, with
 this one marked. Each other browser has its own **Sign out** button, and several can be chosen with
 their checkboxes and signed out together. `DELETE /auth/user/sessions` (`user-sessions.destroy`)
-takes the chosen handles. Both routes are behind a fresh password confirmation, which an account with
+takes the chosen handles. Two buttons cover the rest:
+`DELETE /auth/user/sessions/others` (`user-sessions.others.destroy`) keeps this browser, and
+`DELETE /auth/user/sessions/all` (`user-sessions.all.destroy`) signs it out too. All these routes are behind a fresh password confirmation, which an account with
 no password gives with an emailed code. That stops a hijacked session from signing its owner's other
 browsers out of the way.
 

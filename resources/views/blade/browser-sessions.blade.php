@@ -82,6 +82,18 @@
                     @else
                         <p class="mt-6 text-sm text-gray-600" data-devices-only-this>{{ __('laranail/authkit-preset::messages.devices.only_this') }}</p>
                     @endif
+
+                    <div class="mt-8 flex flex-wrap gap-3 border-t border-gray-200 pt-6">
+                        @foreach (['others' => 'sign_out_others', 'all' => 'sign_out_everywhere'] as $scope => $label)
+                            <form method="POST" action="{{ route(AuthPreset::routeNameForCurrentRoute('user-sessions.'.$scope.'.destroy')) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50">
+                                    {{ __('laranail/authkit-preset::messages.devices.'.$label) }}
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
                 @endif
             </div>
         </div>

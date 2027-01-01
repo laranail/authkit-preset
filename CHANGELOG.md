@@ -9,6 +9,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The devices page signs out all other browsers, or everywhere including this one.
 - `preset()` on AuthKit's fluent chain: features, paths, branding, redirects, code fields, throttles
   and per-page templates from a service provider.
 - `views`: render one page from the application's own view.

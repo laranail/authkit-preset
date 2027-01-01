@@ -270,6 +270,14 @@ Route::prefix($prefix)
         Route::delete('/user/sessions', [Auth\BrowserSessionsController::class, 'destroy'])
             ->middleware('throttle:laranail-authkit-session-management')
             ->name('user-sessions.destroy');
+
+        Route::delete('/user/sessions/others', [Auth\BrowserSessionsController::class, 'destroyOthers'])
+            ->middleware('throttle:laranail-authkit-session-management')
+            ->name('user-sessions.others.destroy');
+
+        Route::delete('/user/sessions/all', [Auth\BrowserSessionsController::class, 'destroyAll'])
+            ->middleware('throttle:laranail-authkit-session-management')
+            ->name('user-sessions.all.destroy');
     });
 
 if (Features::enabled(Features::passkeys())) {

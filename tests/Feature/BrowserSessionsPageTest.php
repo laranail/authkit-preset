@@ -156,3 +156,42 @@ it('says so when sessions are not kept in the database', function (): void {
 it('links the devices page from the menu', function (): void {
     onThisBrowser($this)->get(route('dashboard'))->assertSee(route('user-sessions.index'), escape: false);
 });
+
+it('signs out every other browser at once and keeps this one', function (): void {
+    $token = $this->user->fresh()->getRememberToken();
+
+    onThisBrowser($this)->from(route('user-sessions.index'))
+        ->delete(route('user-sessions.others.destroy'))
+        ->assertRedirect(route('user-sessions.index'))
+        ->assertSessionHas('signed_out', 2);
+
+    expect(DB::table('sessions')->where('user_id', $this->user->getKey())->whereIn('id', [$this->phone, $this->laptop])->count())->toBe(0)
+        ->and(DB::table('sessions')->where('id', $this->theirs)->count())->toBe(1)
+        ->and($this->user->fresh()->getRememberToken())->not->toBe($token);
+
+    $this->assertAuthenticatedAs($this->user);
+});
+
+it('signs out everywhere, this browser included', function (): void {
+    $token = $this->user->fresh()->getRememberToken();
+
+    onThisBrowser($this)->delete(route('user-sessions.all.destroy'))->assertRedirect('/');
+
+    expect(DB::table('sessions')->whereIn('id', [$this->phone, $this->laptop])->count())->toBe(0)
+        ->and(DB::table('sessions')->where('id', $this->theirs)->count())->toBe(1)
+        ->and($this->user->fresh()->getRememberToken())->not->toBe($token);
+
+    $this->assertGuest();
+});
+
+it('asks for the password before signing out everywhere', function (string $route): void {
+    onThisBrowser($this, confirmed: false)->delete(route($route))->assertRedirect(route('password.confirm'));
+
+    expect(DB::table('sessions')->where('id', $this->phone)->count())->toBe(1);
+})->with(['user-sessions.others.destroy', 'user-sessions.all.destroy']);
+
+it('offers both on the page', function (): void {
+    onThisBrowser($this)->get(route('user-sessions.index'))
+        ->assertSee(route('user-sessions.others.destroy'), escape: false)
+        ->assertSee(route('user-sessions.all.destroy'), escape: false);
+});
