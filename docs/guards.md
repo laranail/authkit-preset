@@ -42,6 +42,19 @@ It refuses the primary guard, and a model, provider or reset table another guard
 | `sessionPaths()`, `sharedSession()` | the session, below |
 | `impersonates()` | impersonation, below |
 
+## Inside AuthKit's chain
+
+`AuthKit::configure()->registersImplementation()` describes a guard once; `mount()` adds its pages,
+handing you the same builder with the model, provider and reset table already set:
+
+```php
+AuthKit::configure()->registersImplementation('admin', fn (GuardSetup $admin) => $admin
+    ->model(Admin::class)
+    ->mount(fn (GuardBuilder $mount) => $mount->prefix('admin/auth')->dashboard('/admin')));
+```
+
+Do not call `register()` yourself there. The primary guard cannot be mounted this way.
+
 ## Sessions
 
 A guard declared on the main host has a session cookie of its own, `<session.cookie>_<guard>`, on

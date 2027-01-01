@@ -9,6 +9,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `mount()` inside AuthKit's `registersImplementation()` mounts a guard's pages. Needs
+  `laranail/authkit` `^0.7.0-rc.3`.
+
+### Added
+
 - A mount can have its own host: `laranail.authkit-preset.domain` (`AUTHKIT_PRESET_DOMAIN`) for the
   primary one, `domain` on each entry under `guards`. See `docs/route-configuration.md`.
 - A `passwords` option on an additional mount names its password broker.

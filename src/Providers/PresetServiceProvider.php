@@ -22,6 +22,7 @@ use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Simtabi\Laranail\AuthKit\Support\GuardSetup;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\AuthKit\Preset\Actions\CreateNewUser;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
@@ -83,6 +84,29 @@ class PresetServiceProvider extends PackageServiceProvider
         $this->app->bind(InstallCommand::class, fn (): InstallCommand => new InstallCommand($this->package));
 
         $this->mergeConfigFrom($this->packagePath('config/laranail/authkit-preset.php'), 'laranail.authkit-preset');
+
+        // `->mount(...)` inside AuthKit's registersImplementation(): the same GuardBuilder as
+        // AuthPreset::addGuard(), filled with what that call already said about the guard.
+        GuardSetup::macro('mount', function (Closure $mount): GuardSetup {
+            /** @var GuardSetup $this */
+            return $this->after(static function (GuardSetup $guard) use ($mount): void {
+                $builder = Support\AuthPreset::addGuard($guard->name())->provider($guard->providerName());
+                if (($model = $guard->modelClass()) !== null) {
+                    $builder->model($model);
+                }
+
+                if (($table = $guard->resetTableName()) !== null) {
+                    $builder->resetTable($table);
+                }
+
+                if (($remember = config('auth.guards.' . $guard->name() . '.remember')) !== null) {
+                    $builder->rememberFor((int) $remember);
+                }
+
+                $mount($builder);
+                $builder->register();
+            });
+        });
 
         // After every register(), so a guard declared in one is seen, and before impersonator
         // boots and reads its own config.
