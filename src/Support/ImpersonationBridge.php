@@ -91,7 +91,7 @@ final readonly class ImpersonationBridge
         $pair = $this->declared();
         $guard = $pair === null ? null : $this->auth->guard($pair['target']);
 
-        if (! $guard instanceof SessionGuard || $guard->user() === null) {
+        if ($pair === null || ! $guard instanceof SessionGuard || $guard->user() === null) {
             return;
         }
 
@@ -118,7 +118,7 @@ final readonly class ImpersonationBridge
         $pair = $this->declared();
         $guard = $pair === null ? null : $this->auth->guard($pair['target']);
 
-        if ($guard instanceof SessionGuard) {
+        if ($pair !== null && $guard instanceof SessionGuard) {
             $this->forget($guard->getSession(), $pair['target']);
         }
     }
