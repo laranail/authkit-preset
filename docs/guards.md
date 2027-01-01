@@ -157,24 +157,22 @@ public function register(): void
 }
 ```
 
-The roles, as abilities:
+The roles, as abilities, on the staff guard (AuthKit's next release; before it, `Gate::define()` each
+one in `boot()`):
 
 ```php
-public function boot(): void
-{
-    $roles = [
+->registerGuard('staff', fn (GuardSetup $staff) => $staff
+    ->model(Staff::class)
+    ->gates([
         'manage-billing' => [StaffRole::Owner],
         'manage-staff'   => [StaffRole::Owner, StaffRole::Admin],
         'manage-team'    => [StaffRole::Owner, StaffRole::Admin, StaffRole::Manager],
         'help-customers' => [StaffRole::Owner, StaffRole::Admin, StaffRole::Support],
         'work'           => StaffRole::cases(),
-    ];
-
-    foreach ($roles as $ability => $allowed) {
-        Gate::define($ability, fn (Staff $staff): bool => in_array($staff->role, $allowed, true));
-    }
-}
+    ]))
 ```
+
+More cases: [guard examples](recipes/guard-examples.md).
 
 The routes. Name the guard in both middleware, or the ability is asked about the wrong user:
 

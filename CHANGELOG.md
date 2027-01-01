@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `GuardBuilder::requireVerifiedEmail()`.
+- Guard examples in `docs/recipes/guard-examples.md`, with a test.
 - The devices page signs out all other browsers, or everywhere including this one.
 - `preset()` on AuthKit's fluent chain: features, paths, branding, redirects, code fields, throttles
   and per-page templates from a service provider.

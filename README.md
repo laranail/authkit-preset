@@ -89,6 +89,7 @@ The documentation lives in this repository under [`docs/`](docs/).
 - [Configuration](docs/configuration.md) — features, prefixes, guard, redirects, bot protection
 - [Route configuration](docs/route-configuration.md) — package routes vs published routes
 - [Guards](docs/guards.md) — a second kind of user, its sessions and impersonation
+- [Guard examples](docs/recipes/guard-examples.md) — staff and customers, own host, verified email
 - [Architecture](docs/architecture.md) — what belongs here and what belongs in the core
 - [Security](docs/security.md) — CSRF, throttling, captcha coverage
 - [Release](docs/release.md) — versioning, and why the core is tagged first
