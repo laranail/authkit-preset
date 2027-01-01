@@ -215,4 +215,23 @@ banner; add `<x-laranail-impersonator::banner />` to your own layouts.
 
 ---
 
+## Requiring two-factor
+
+`requireTwoFactor()` on AuthKit's chain, or inside one `registerGuard()`, covers this package's
+pages as well as the API. The two-factor pages are mounted for that guard even when the
+`two-factor-authentication` feature is off.
+
+- An account without a factor is sent to enrol, and can reach nothing else but sign-out.
+- A session that holds a factor it never answered, such as one restored by a remember-me cookie, is
+  signed out, so the next sign-in asks for the code.
+- A passkey sign-in counts as both factors.
+
+Put the same check on your own pages, including a mount's dashboard outside this package:
+
+```php
+Route::middleware(['web', 'auth:staff', 'laranail-authkit-preset-two-factor'])->get('/staff', StaffDashboard::class);
+```
+
+The guard's model needs AuthKit's two-factor columns; see the installer's two-factor step.
+
 [← Docs index](../README.md#documentation)

@@ -10,6 +10,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `GuardBuilder::requireVerifiedEmail()`.
+- AuthKit's `requireTwoFactor()`, application-wide or on one guard, now covers the browser pages:
+  an account without a factor is sent to enrol, and a session that never answered its factor is
+  signed out. The `laranail-authkit-preset-two-factor` middleware does the same on your own pages.
 - `prefix()` nests a guard's pages under its name when they would take the primary guard's, and
   `underGuard:` forces or forbids that.
 - Needs `laranail/authkit` `^0.7.0-rc.4`, for `registerGuard()` and `gates()`.

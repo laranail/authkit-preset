@@ -35,6 +35,7 @@ use Simtabi\Laranail\AuthKit\Preset\Services\MountRegistrationPolicy;
 use Simtabi\Laranail\Package\Tools\Support\Routing\BareRouteNameAliases;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\OptionalSocialButtons;
 use Simtabi\Laranail\AuthKit\Preset\View\Components\DeprecatedSocialButtons;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RequireTwoFactorEnrolment;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ScopePasswordConfirmation;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\PreventAuthenticatedPageCaching;
 
@@ -247,6 +248,9 @@ class PresetServiceProvider extends PackageServiceProvider
             // not the login form. The middleware returns early for a guest.
             $this->app->make('router')->pushMiddlewareToGroup('web', PreventAuthenticatedPageCaching::class);
             $this->app->make('router')->pushMiddlewareToGroup('web', ScopePasswordConfirmation::class);
+
+            // For the application's own pages, such as a mount's dashboard outside this package.
+            $this->app->make('router')->aliasMiddleware(RequireTwoFactorEnrolment::ALIAS, RequireTwoFactorEnrolment::class);
         });
     }
 

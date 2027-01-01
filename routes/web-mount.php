@@ -26,6 +26,7 @@ use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\ResolvePasskeyGuard;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RequireUnlockedSession;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Auth\TwoFactorController;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RequireTwoFactorEnrolment;
 use Laravel\Fortify\Http\Controllers\VerifyEmailController as FortifyVerifyEmailController;
 use Laravel\Fortify\Http\Controllers\EmailVerificationNotificationController as FortifyEmailVerificationNotificationController;
 
@@ -46,14 +47,17 @@ $budget = $scope === '' ? '' : ',' . $scope;
 // The landing page sits outside the prefix, at a bare /dashboard, so it can only belong to one
 // mount: a second population registering it again would claim the same URI behind its own guard
 // and take the page away from the first. Additional populations land on their own prefixed page.
-Route::middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class])
+// A guard that requires a factor gets its pages even where the feature is off.
+$twoFactor = Features::enabled(Features::twoFactorAuthentication()) || AuthKit::twoFactorRequired($guard);
+
+Route::middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class])
     ->get($isPrimaryMount ? '/dashboard' : $prefix . '/dashboard', fn () => view(AuthPreset::view('dashboard'), ['user' => request()->user()]))
     ->name('dashboard');
 
 Route::prefix($prefix)
     ->middleware([...AuthPreset::webMiddleware(), $guest])
-    ->group(function () use ($guard, $budget): void {
-        if (Features::enabled(Features::twoFactorAuthentication())) {
+    ->group(function () use ($guard, $budget, $twoFactor): void {
+        if ($twoFactor) {
             Route::get('/two-factor/challenge', [TwoFactorController::class, 'challenge'])
                 ->name('two-factor.challenge');
             Route::post('/two-factor/challenge', [TwoFactorController::class, 'verifyChallenge'])
@@ -103,7 +107,7 @@ if (Features::enabled(Features::logout())) {
 
 if (Features::enabled(Features::updatePasswords())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class])
+        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class])
         ->group(function (): void {
             Route::get('/user/password', [Auth\UpdatePasswordController::class, 'create'])
                 ->name('user-password.edit');
@@ -119,7 +123,7 @@ if (Features::enabled(Features::updateProfileInformation())) {
     // password confirmation is required before showing or changing either, as it is for passkeys,
     // two-factor management and browser sessions.
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, AuthPreset::confirmMiddleware($guard)])
+        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class, AuthPreset::confirmMiddleware($guard)])
         ->group(function () use ($scope): void {
             Route::get('/user/profile-information', [Auth\UpdateProfileInformationController::class, 'create'])
                 ->name('user-profile-information.edit');
@@ -137,9 +141,9 @@ if (Features::enabled(Features::updateProfileInformation())) {
         });
 }
 
-if (Features::enabled(Features::twoFactorAuthentication())) {
+if ($twoFactor) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, AuthPreset::confirmMiddleware($guard)])
+        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class . ':enrolling', AuthPreset::confirmMiddleware($guard)])
         ->group(function (): void {
             Route::get('/user/two-factor', [TwoFactorController::class, 'index'])->name('user-two-factor.index');
             Route::post('/user/two-factor', [TwoFactorController::class, 'begin'])
@@ -159,7 +163,7 @@ if (Features::enabled(Features::twoFactorAuthentication())) {
 
 if (Features::enabled(Features::passkeys())) {
     Route::prefix($prefix)
-        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class])
+        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class])
         ->group(function (): void {
             Route::get('/user/passkeys', [Auth\PasskeysController::class, 'index'])
                 ->name('user-passkeys.index');
@@ -262,7 +266,7 @@ Route::prefix($prefix)
 // The browsers signed in to this account. Behind a fresh password confirmation, as managing two-factor
 // is: a hijacked session must not be able to sign its owner's other browsers out of the way.
 Route::prefix($prefix)
-    ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, AuthPreset::confirmMiddleware($guard)])
+    ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class, AuthPreset::confirmMiddleware($guard)])
     ->group(function (): void {
         Route::get('/user/sessions', [Auth\BrowserSessionsController::class, 'index'])
             ->name('user-sessions.index');
@@ -313,6 +317,7 @@ if (Features::enabled(Features::passkeys())) {
             $active,
             ResolvePasskeyGuard::class,
             RequireUnlockedSession::class,
+            RequireTwoFactorEnrolment::class,
             config('fortify-options.passkeys.confirmPassword', true) ? AuthPreset::confirmMiddleware($guard) : null,
             'throttle:10,1' . $budget,
         ])))

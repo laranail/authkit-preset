@@ -265,7 +265,12 @@ class AuthPreset
     /** A route on the active guard's mount, without retaining request state. */
     public static function routeNameForCurrentRoute(string $name): string
     {
-        $guard = self::guardForCurrentRoute();
+        return self::routeNameForGuard(self::guardForCurrentRoute(), $name);
+    }
+
+    /** A route on the guard's mount; the primary mount's when the guard has none. */
+    public static function routeNameForGuard(string $guard, string $name): string
+    {
         foreach (self::mounts() as $mount) {
             if ($mount['guard'] === $guard) {
                 return $mount['name'] . $name;

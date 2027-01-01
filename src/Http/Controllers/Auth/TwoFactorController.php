@@ -77,6 +77,8 @@ final class TwoFactorController
         }
 
         $this->lockout->recordSuccess($user, $guard);
+        // Enrolling proved the factor, so the requirement is met without a second sign-in.
+        AuthKit::markTwoFactorVerified($request->session(), $guard, $user);
 
         return view(AuthPreset::view('two-factor-recovery-codes'), ['recoveryCodes' => $codes]);
     }
