@@ -12,8 +12,8 @@ Both use the configured web middleware and `auth:<AUTHKIT_PRESET_GUARD>`. The pa
 ## Confirming the password
 
 Pages behind `password.confirm` send the holder to `GET /auth/user/confirm-password` first. Besides
-the password, that page offers an emailed code, for an account with no password of its own (one a
-provider created) or a holder without it to hand. Password confirmation is throttled by the named
+the password, that page offers an emailed code, which AuthKit accepts only from an account with no
+password of its own, such as one a provider created. Password confirmation is throttled by the named
 `laranail-authkit-preset-password-confirmation` limiter per account and per client IP, and a wrong
 password counts toward Auth Kit's account lockout:
 

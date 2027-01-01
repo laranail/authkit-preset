@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Workbench\App\Models\User;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\TreatsPasswordsAsGenerated;
 use Simtabi\Laranail\AuthKit\Notifications\OneTimeCode;
 
 /**
@@ -24,9 +25,12 @@ function sentConfirmationCode(): string
     return (string) $code;
 }
 
+uses(TreatsPasswordsAsGenerated::class);
+
 beforeEach(function (): void {
     Notification::fake();
     cache()->flush();
+    $this->treatPasswordsAsGenerated();
 
     $this->user = User::factory()->create();
 });

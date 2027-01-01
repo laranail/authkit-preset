@@ -6,6 +6,7 @@ use Workbench\App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Notification;
+use Tests\Concerns\TreatsPasswordsAsGenerated;
 use Simtabi\Laranail\AuthKit\Notifications\OneTimeCode;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
@@ -28,9 +29,12 @@ function sentUnlockCode(): string
     return (string) $code;
 }
 
+uses(TreatsPasswordsAsGenerated::class);
+
 beforeEach(function (): void {
     Notification::fake();
     cache()->flush();
+    $this->treatPasswordsAsGenerated();
 
     $this->user = User::factory()->create(['password' => Hash::make(TestCredentials::password())]);
 });
