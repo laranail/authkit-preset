@@ -60,6 +60,18 @@ Route::prefix($prefix)
                 ->name('two-factor.challenge.verify');
         }
 
+        // AuthKit sends and checks codes for its own guard, so only that guard's mount offers them.
+        if (Features::enabled(Features::login()) && AuthKit::passwordlessEnabled() && $guard === config('laranail.authkit.guard', 'web')) {
+            Route::get('/login/code', [Auth\PasswordlessLoginController::class, 'create'])->name('login.code');
+            Route::post('/login/code', [Auth\PasswordlessLoginController::class, 'store'])
+                ->middleware(['throttle:laranail-authkit-passwordless', ValidateCaptcha::class])
+                ->name('login.code.send');
+            Route::get('/login/code/verify', [Auth\PasswordlessLoginController::class, 'show'])->name('login.code.verify');
+            Route::post('/login/code/verify', [Auth\PasswordlessLoginController::class, 'verify'])
+                ->middleware('throttle:laranail-authkit-passwordless')
+                ->name('login.code.check');
+        }
+
         // An additional mount registers nobody unless its `registration` option says so.
         if (Features::enabled(Features::registration()) && AuthPreset::mountAllowsRegistration($guard)) {
             Route::get('/register', [Auth\RegisterController::class, 'create'])->name('register');

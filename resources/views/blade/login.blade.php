@@ -119,6 +119,14 @@
         </div>
     </form>
 
+    @if (\Illuminate\Support\Facades\Route::has(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('login.code')))
+        <p class="mt-6 text-center text-sm">
+            <a href="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('login.code')) }}" class="font-semibold text-indigo-600 hover:text-indigo-500">
+                {{ __('laranail/authkit-preset::messages.passwordless.offer') }}
+            </a>
+        </p>
+    @endif
+
     @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::passkeys()))
         <div
             class="mt-6"

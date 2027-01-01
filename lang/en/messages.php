@@ -178,6 +178,16 @@ return [
         'logout'   => 'Sign out',
     ],
 
+    'passwordless' => [
+        'offer'        => 'Email me a sign-in code',
+        'title'        => 'Sign in with a code',
+        'send'         => 'Send code',
+        'sent'         => 'If that account exists, a code is on its way.',
+        'code'         => 'Your code',
+        'submit'       => 'Sign in',
+        'again'        => 'Send another code',
+        'use_password' => 'Use a password instead',
+    ],
     'onboarding' => [
         'submit' => 'Continue',
     ],

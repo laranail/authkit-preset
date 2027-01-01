@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Web pages for sign-in with an emailed or texted code, when AuthKit's passwordless sign-in is on. A
+  second factor is still asked for.
 - The application's sign-up questions on the register page, a form for each onboarding step, and,
   with the `account-lifecycle` feature, a page to download account data or close the account.
 
