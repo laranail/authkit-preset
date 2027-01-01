@@ -8,7 +8,11 @@ use Illuminate\View\View;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\Eloquent\Model;
+use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
+use Simtabi\Laranail\AuthKit\Contracts\LogoutUserInterface;
 use Simtabi\Laranail\AuthKit\Contracts\BrowserSessionsInterface;
 use Simtabi\Laranail\AuthKit\Contracts\ListBrowserSessionsInterface;
 use Simtabi\Laranail\AuthKit\Preset\Http\Controllers\Concerns\ResolvesAuthenticatedUser;
@@ -46,14 +50,46 @@ final class BrowserSessionsController
         $user = $this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute());
         $signedOut = $this->sessions->deleteFor($user, array_values($input['handles']), $request->session()->getId());
 
-        // A deleted row alone does not sign a remembered browser out: its remember-me cookie signs it
-        // straight back in. Cycling the token ends that, as AuthKit's API does. This browser keeps
-        // its session, and asks for the password again only once that session ends.
-        if ($signedOut > 0 && $user->getRememberTokenName() !== '') {
-            $user->setRememberToken(Str::random(60));
-            $user->save();
+        if ($signedOut > 0) {
+            $this->forgetRememberedBrowsers($user);
         }
 
         return back()->with(['status' => 'devices-signed-out', 'signed_out' => $signedOut]);
+    }
+
+    public function destroyOthers(Request $request): RedirectResponse
+    {
+        $user = $this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute());
+        $signedOut = $this->sessions->deleteOthersFor($user, $request->session()->getId());
+
+        // Also when no row went: a remembered browser can have no session row left at all.
+        $this->forgetRememberedBrowsers($user);
+
+        return back()->with(['status' => 'devices-signed-out', 'signed_out' => $signedOut]);
+    }
+
+    public function destroyAll(Request $request, LogoutUserInterface $logout): RedirectResponse
+    {
+        $guard = AuthPreset::guardForCurrentRoute();
+        $user = $this->authenticatedUserModel($request, $guard);
+
+        $this->sessions->deleteOthersFor($user, $request->session()->getId());
+        $this->forgetRememberedBrowsers($user);
+        $logout->execute(guard: $guard);
+
+        return redirect()->to(AuthKit::afterLogoutRedirect());
+    }
+
+    /**
+     * A deleted row alone does not sign a remembered browser out: its remember-me cookie signs it
+     * straight back in. Cycling the token ends that, as AuthKit's API does. This browser keeps
+     * its session, and asks for the password again only once that session ends.
+     */
+    private function forgetRememberedBrowsers(Authenticatable&Model $user): void
+    {
+        if ($user->getRememberTokenName() !== '') {
+            $user->setRememberToken(Str::random(60));
+            $user->save();
+        }
     }
 }
