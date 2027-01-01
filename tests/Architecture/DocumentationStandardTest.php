@@ -22,7 +22,7 @@ function presetDocPages(): array
     // Exact counts, not merely "not empty": a glob that stops matching would let every assertion
     // below pass having inspected nothing, and a page added without its README link or footer
     // should be a deliberate edit to these numbers. Recipes are the only subdirectory.
-    expect($pages)->toHaveCount(30)
+    expect($pages)->toHaveCount(31)
         ->and($recipes)->toHaveCount(1)
         ->and(glob($docs . '/*/*.md'))->toBe($recipes);
 

@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use FilesystemIterator;
+use RecursiveIteratorIterator;
 use Workbench\App\Models\User;
+use RecursiveDirectoryIterator;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Filesystem\Filesystem;
 use Laravel\Fortify\FortifyServiceProvider;
 use Laravel\Sanctum\SanctumServiceProvider;
 use Laravel\Passkeys\PasskeysServiceProvider;
@@ -28,6 +32,22 @@ abstract class TestCase extends OrchestraTestCase
         parent::setUp();
 
         Http::fake(['api.pwnedpasswords.com/range/*' => Http::response('', 200)]);
+    }
+
+    /**
+     * Tests publish views, routes and config into the scratch application, where another parallel
+     * worker would read them. Each worker gets its own copy; a serial run keeps the shared one.
+     */
+    public static function applicationBasePath()
+    {
+        static $own = null;
+        $token = getenv('TEST_TOKEN');
+
+        if ($token === false || $token === '') {
+            return parent::applicationBasePath();
+        }
+
+        return $own ??= self::copyApplication((string) parent::applicationBasePath(), $token);
     }
 
     protected function getPackageProviders($app): array
@@ -91,5 +111,34 @@ abstract class TestCase extends OrchestraTestCase
             // inside a test: DDL commits the test's transaction on MySQL.
             dirname(__DIR__) . '/workbench/database/migrations',
         ]);
+    }
+
+    private static function copyApplication(string $from, string $token): string
+    {
+        $to = sys_get_temp_dir() . '/authkit-preset-app-' . $token . '-' . getmypid();
+        $files = new Filesystem;
+        $files->deleteDirectory($to);
+        $files->ensureDirectoryExists($to);
+        // The temporary directory is a symlink on macOS, and the framework reports real paths.
+        $to = (string) realpath($to);
+
+        $entries = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($from, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST,
+        );
+
+        foreach ($entries as $entry) {
+            $target = $to . substr($entry->getPathname(), strlen($from));
+
+            match (true) {
+                $entry->isLink() => symlink((string) readlink($entry->getPathname()), $target),
+                $entry->isDir()  => $files->ensureDirectoryExists($target),
+                default          => $files->copy($entry->getPathname(), $target),
+            };
+        }
+
+        register_shutdown_function(static fn () => $files->deleteDirectory($to));
+
+        return $to;
     }
 }
