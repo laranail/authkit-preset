@@ -67,6 +67,9 @@ it('gives staff an account area on their own host, with split names', function (
 
     expect($staff->fresh()->getAttribute('first_name'))->toBe('Samira')
         ->and($staff->fresh()->name)->toBe('Sam');
+
+    $this->actingAs($staff->fresh(), 'staff')->get('http://auth.example.test/dashboard')
+        ->assertOk()->assertSee('Welcome back, Samira Doe.');
 });
 
 it('keeps the session cookie to its host', function (): void {
