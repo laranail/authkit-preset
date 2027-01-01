@@ -178,6 +178,22 @@ return [
         'logout'   => 'Sign out',
     ],
 
+    'onboarding' => [
+        'submit' => 'Continue',
+    ],
+
+    'account' => [
+        'title'        => 'Your account',
+        'export_title' => 'Your data',
+        'export_help'  => 'Download the data held about your account as a JSON file.',
+        'export'       => 'Download my data',
+        'close_title'  => 'Close account',
+        'close_help'   => 'This deletes your account and signs you out. It cannot be undone.',
+        'password'     => 'Your password',
+        'close'        => 'Close my account',
+        'closed'       => 'Your account is closed.',
+    ],
+
     'ajax' => [
         'failed'    => 'Something went wrong. Please try again.',
         'throttled' => 'Too many attempts. Please wait a moment and try again.',

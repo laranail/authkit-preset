@@ -156,6 +156,31 @@ if ($twoFactor) {
         });
 }
 
+// The form for an onboarding step. It answers 404 until the application declares a step with fields.
+// Never behind AuthKit's onboarding middleware, which sends people here.
+Route::prefix($prefix)
+    ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class])
+    ->group(function (): void {
+        Route::get('/onboarding/{step}', [Auth\OnboardingController::class, 'show'])->name('onboarding.show');
+        Route::post('/onboarding/{step}', [Auth\OnboardingController::class, 'store'])
+            ->middleware('throttle:laranail-authkit-preset-password-update')
+            ->name('onboarding.store');
+    });
+
+if (Features::enabled(Features::accountLifecycle())) {
+    Route::prefix($prefix)
+        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class, AuthPreset::confirmMiddleware($guard)])
+        ->group(function (): void {
+            Route::get('/user/account', [Auth\AccountController::class, 'show'])->name('account.show');
+            Route::post('/user/account/export', [Auth\AccountController::class, 'export'])
+                ->middleware('throttle:laranail-authkit-preset-password-update')
+                ->name('account.export');
+            Route::delete('/user/account', [Auth\AccountController::class, 'destroy'])
+                ->middleware('throttle:laranail-authkit-preset-password-confirmation')
+                ->name('account.destroy');
+        });
+}
+
 if (Features::enabled(Features::passkeys())) {
     Route::prefix($prefix)
         ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class])

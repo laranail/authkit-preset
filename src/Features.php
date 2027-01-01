@@ -64,6 +64,12 @@ final class Features
         return AuthenticationFeature::TWO_FACTOR_AUTHENTICATION->value;
     }
 
+    /** The page where a person downloads their data or closes their account. Off unless listed. */
+    public static function accountLifecycle(): string
+    {
+        return 'account-lifecycle';
+    }
+
     public static function botProtection(): string
     {
         return AuthenticationFeature::BOT_PROTECTION->value;

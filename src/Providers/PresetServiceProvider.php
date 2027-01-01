@@ -218,6 +218,12 @@ class PresetServiceProvider extends PackageServiceProvider
     {
         Support\SessionDefaults::apply($this->app->make(ConfigRepository::class));
 
+        // AuthKit sends an unfinished account to this mount's onboarding page, unless the
+        // application named another.
+        if (config(key: 'laranail.authkit.onboarding.path') === '/auth/onboarding/{step}') {
+            config()->set('laranail.authkit.onboarding.path', '/' . trim(Support\AuthPreset::webPrefix(), '/') . '/onboarding/{step}');
+        }
+
         $this->registerCommands();
         $this->registerComponents();
         $this->loadViews();

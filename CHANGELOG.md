@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The application's sign-up questions on the register page, a form for each onboarding step, and,
+  with the `account-lifecycle` feature, a page to download account data or close the account.
+
 - Optional forms without a page load (`->ajax()` or `AUTHKIT_PRESET_AJAX`): fetch submission with
   inline errors and toasts, on the same routes and checks. Off by default.
 
