@@ -55,6 +55,103 @@ AuthKit::configure()->registersImplementation('admin', fn (GuardSetup $admin) =>
 
 Do not call `register()` yourself there. The primary guard cannot be mounted this way.
 
+## Where guards are defined
+
+A guard can come from four places. All of them end up as ordinary `auth.*` config.
+
+| Where | Use it for |
+|---|---|
+| `config/auth.php` | guards your application already has |
+| `AuthKit::configure()->registersImplementation()` in a provider's `register()` | one call per kind of user; `mount()` adds its pages |
+| `AuthPreset::addGuard()` in a provider's `register()` | the same, for an application that does not use the chain |
+| `guards` in `config/laranail/authkit-preset.php` | mounting pages for a guard `config/auth.php` already defines |
+
+## Example: a SaaS with staff and customers
+
+A guard is a separate set of accounts with its own sign-in. A role is what an account may do. Give
+customers one guard and everyone who works for the company another, then express owner, admin,
+manager, employee and support as roles on the staff accounts. One guard per role would mean one user
+table, one sign-in page and one password broker for each, and a promotion would move a person between
+tables.
+
+| Who | Guard | Role |
+|---|---|---|
+| Customer | `web` | none |
+| Owner, admin, manager, employee, support | `staff` | a column on `staff` |
+
+```php
+enum StaffRole: string
+{
+    case Owner = 'owner';
+    case Admin = 'admin';
+    case Manager = 'manager';
+    case Employee = 'employee';
+    case Support = 'support';
+}
+
+final class Staff extends \Illuminate\Foundation\Auth\User
+{
+    use Notifiable;
+
+    protected $table = 'staff';
+
+    protected $fillable = ['name', 'email', 'password'];   // never `role`
+
+    protected function casts(): array
+    {
+        return ['role' => StaffRole::class, 'password' => 'hashed'];
+    }
+}
+```
+
+The guards, in your provider:
+
+```php
+public function register(): void
+{
+    AuthKit::configure()
+        ->registersImplementation('web', fn (GuardSetup $customers) => $customers->primary())
+        ->registersImplementation('staff', fn (GuardSetup $staff) => $staff
+            ->model(Staff::class)
+            ->rememberFor(480)
+            ->mount(fn (GuardBuilder $pages) => $pages->prefix('staff/auth')->dashboard('/staff')));
+}
+```
+
+The roles, as abilities:
+
+```php
+public function boot(): void
+{
+    $roles = [
+        'manage-billing' => [StaffRole::Owner],
+        'manage-staff'   => [StaffRole::Owner, StaffRole::Admin],
+        'manage-team'    => [StaffRole::Owner, StaffRole::Admin, StaffRole::Manager],
+        'help-customers' => [StaffRole::Owner, StaffRole::Admin, StaffRole::Support],
+        'work'           => StaffRole::cases(),
+    ];
+
+    foreach ($roles as $ability => $allowed) {
+        Gate::define($ability, fn (Staff $staff): bool => in_array($staff->role, $allowed, true));
+    }
+}
+```
+
+The routes. Name the guard in both middleware, or the ability is asked about the wrong user:
+
+```php
+Route::middleware(['web', 'auth:staff', 'laranail-authkit-can:staff,manage-billing'])
+    ->get('staff/billing', BillingController::class);
+```
+
+You still write two migrations: the `staff` table (with `role` and `two_factor_method`) and
+`staff_password_reset_tokens`. Create staff accounts from a command or an admin screen, as this mount
+offers no sign-up. To let support sign in as a customer, add `impersonates('web')` to the mount; that
+puts both guards in one session, see [Impersonation](#impersonation).
+
+If your customers have their own owners and members (a team or workspace), those are roles inside
+the customer guard, scoped to the team, not more guards.
+
 ## Sessions
 
 A guard declared on the main host has a session cookie of its own, `<session.cookie>_<guard>`, on

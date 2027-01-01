@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `mount()` inside AuthKit's `registersImplementation()` mounts a guard's pages. Needs
   `laranail/authkit` `^0.7.0-rc.3`.
+- A worked SaaS example (customers and staff roles) in `docs/guards.md`, with a test.
 
 ### Added
 
