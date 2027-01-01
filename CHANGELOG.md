@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- An opt-in account area, `AuthPreset::account()->register()`, per guard: Profile, Email, Password,
+  Security and Data pages under one navigation, at `/account` or on the guard's own host. The pages
+  need a verified email address, and sensitive ones a fresh password confirmation. The older
+  `/user/*` pages keep working. See [docs/account-area.md](docs/account-area.md).
+- Name columns can be `name` or `first_name` and `last_name`, and a username page appears when
+  AuthKit signs people in with a username. `laranail/username` rules apply when it is installed.
+- A `profile_update` throttle, and `routes/web-account.php` in the published route files.
+
+### Changed
+
+- With the account area on, the email-change and two-factor steps that used to redirect to the
+  `/user/*` pages redirect to the account area instead.
+
 ## [0.8.0] - 2027-01-05
 
 ### Security

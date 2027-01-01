@@ -1,5 +1,7 @@
 # Profile management
 
+The [account area](account-area.md) offers these as separate Profile and Email pages.
+
 Keep `Features::updateProfileInformation()` enabled to register the profile and email-change
 browser routes. They use the configured web middleware, `auth:<guard>` and `password.confirm` on
 each mount: the profile page and every email-change action require a fresh password confirmation
