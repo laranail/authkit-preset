@@ -72,7 +72,7 @@ Published route files are copies: republish `web.php` and `web-mount.php` to get
 
 ### Changed
 
-- **Breaking:** `laranail/authkit` 0.7 and `laranail/captcha` 0.3 are required, for their security
+- **Breaking:** `laranail/authkit` 0.7 (0.7.0-rc.2 or later) and `laranail/captcha` 0.3 are required, for their security
   fixes.
 - **Breaking:** `laranail/otp` 0.4 or later is required. The code field passes `size` to the OTP
   input, which 0.3 ignores.
