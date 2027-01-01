@@ -7,11 +7,14 @@ namespace Simtabi\Laranail\AuthKit\Preset\Support;
 use LogicException;
 use Illuminate\Routing\Route;
 use InvalidArgumentException;
+use Laravel\Passkeys\Passkey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\Authenticate;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\RedirectIfAuthenticated;
 
 class AuthPreset
 {
@@ -167,7 +170,7 @@ class AuthPreset
      * key) for that id. A class check is not enough: an `Admin` model that extends `User` is an
      * `instanceof User`, and signing its id into the `web` guard would open another account.
      */
-    public static function passkeyBelongsToGuard(\Laravel\Passkeys\Passkey $passkey, string $guard): bool
+    public static function passkeyBelongsToGuard(Passkey $passkey, string $guard): bool
     {
         $owner = $passkey->getRelationValue('user');
 
@@ -194,7 +197,7 @@ class AuthPreset
      * Model::is() compares the table/connection as well as the key, so an admin and a customer
      * holding the same id on separate providers are not treated as the same owner.
      */
-    public static function passkeyOwnedByUser(\Laravel\Passkeys\Passkey $passkey, Authenticatable $user): bool
+    public static function passkeyOwnedByUser(Passkey $passkey, Authenticatable $user): bool
     {
         $owner = $passkey->getRelationValue('user');
 
@@ -284,7 +287,7 @@ class AuthPreset
      * Additional populations are configured under `guards` and each gets its own URL prefix and
      * route-name prefix, so `admin.login` sits beside `login` without either shadowing the other.
      *
-     * @return array<int, array{guard: string, prefix: string, name: string, primary: bool}>
+     * @return array<int, array{guard: string, prefix: string, name: string, primary: bool, domain?: string}>
      */
     public static function mounts(): array
     {
@@ -293,9 +296,11 @@ class AuthPreset
             'prefix'  => self::webPrefix(),
             'name'    => self::routeNamePrefix(),
             'primary' => true,
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            ...self::domainEntry(config(key: 'laranail.authkit-preset.domain')),
         ]];
 
-        /** @var array<string, array{prefix?: string, name?: string}> $additional */
+        /** @var array<string, array{prefix?: string, name?: string, domain?: string|null}> $additional */
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         $additional = config(key: 'laranail.authkit-preset.guards', default: []);
 
@@ -309,28 +314,209 @@ class AuthPreset
                 'prefix'  => (string) ($options['prefix'] ?? $guard . '/' . self::webPrefix()),
                 'name'    => self::routeNamePrefix() . (string) ($options['name'] ?? $guard . '.'),
                 'primary' => false,
+                ...self::domainEntry($options['domain'] ?? null),
             ];
         }
 
         return $mounts;
     }
 
-    public static function afterLoginRedirect(): string
+    /** Declare a second kind of user; see GuardBuilder. */
+    public static function addGuard(string $name): GuardBuilder
+    {
+        // @facade-call-exempt: Public static declaration API reads config at call time, never retaining request data.
+        return new GuardBuilder($name, app('config'));
+    }
+
+    /**
+     * Middleware a mount adds to its own routes.
+     *
+     * @return list<string>
+     */
+    public static function mountMiddleware(string $guard): array
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        return config(key: 'laranail.authkit-preset.redirects.after_login', default: '/dashboard');
+        return array_values((array) config(key: "laranail.authkit-preset.guards.{$guard}.middleware", default: []));
+    }
+
+    /** The guard whose own session serves this path, the longest match winning; null for the shared one. */
+    public static function sessionGuardForPath(string $path): ?string
+    {
+        $found = null;
+        $length = 0;
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        foreach ((array) config(key: 'laranail.authkit-preset.guards', default: []) as $guard => $options) {
+            foreach ((array) ($options['session_paths'] ?? []) as $prefix) {
+                $prefix = trim((string) $prefix, '/');
+
+                if ($prefix !== '' && strlen($prefix) > $length && ($path === $prefix || str_starts_with($path, $prefix . '/'))) {
+                    [$found, $length] = [(string) $guard, strlen($prefix)];
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /** @return list<string> */
+    public static function mountDomains(): array
+    {
+        return array_values(array_unique(array_column(self::mounts(), 'domain')));
+    }
+
+    /**
+     * Two mounts on one host and prefix register the same URLs, and the later one silently loses
+     * or takes them. Only checked once a host is configured, so existing path-only setups boot as
+     * they did.
+     */
+    public static function assertDistinctMounts(): void
+    {
+        if (self::mountDomains() === []) {
+            return;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $mainHost = strtolower((string) parse_url((string) config(key: 'app.url'), PHP_URL_HOST));
+
+        if (! isset(self::mounts()[0]['domain']) && in_array($mainHost, self::mountDomains(), true)) {
+            throw new InvalidArgumentException(sprintf(
+                'laranail/authkit-preset: a guard mount claims [%s], the host of app.url, which would take the primary mount offline there. Set laranail.authkit-preset.domain too.',
+                $mainHost,
+            ));
+        }
+
+        $seen = [];
+
+        foreach (self::mounts() as $mount) {
+            $key = ($mount['domain'] ?? '') . '/' . trim($mount['prefix'], '/');
+
+            if (isset($seen[$key])) {
+                throw new InvalidArgumentException(sprintf(
+                    'laranail/authkit-preset: the [%s] and [%s] guards are mounted on the same host and prefix.',
+                    $seen[$key],
+                    $mount['guard'],
+                ));
+            }
+
+            $seen[$key] = $mount['guard'];
+        }
+    }
+
+    public static function authMiddleware(string $guard): string
+    {
+        return ($guard === self::guard() ? 'auth' : Authenticate::class) . ':' . $guard;
+    }
+
+    public static function guestMiddleware(string $guard): string
+    {
+        return ($guard === self::guard() ? 'guest' : RedirectIfAuthenticated::class) . ':' . $guard;
+    }
+
+    /**
+     * The password broker a mount resets with, or null when its population has none -- in which
+     * case the mount offers no reset rather than resetting someone else's.
+     *
+     * The primary mount, and an additional one sharing its provider, use `fortify.passwords`.
+     * Another population names one with the mount's `passwords` option, or gets the first broker
+     * in `auth.passwords` for its guard's provider.
+     */
+    public static function passwordBroker(string $guard): ?string
+    {
+        $broker = self::namedBroker($guard);
+
+        if ($broker === null || $guard === self::guard()) {
+            return $broker;
+        }
+
+        return self::sharesTokenTable($broker) ? null : $broker;
+    }
+
+    /**
+     * The mount a mail to this account should link to: one whose guard loads its class, preferring
+     * the one being served. Null when no mount does, and the framework's own link then stands.
+     *
+     * Chosen from the recipient, so a queued mail, a command or a call from another mount cannot
+     * send one population a link into another's.
+     *
+     * @return array{guard: string, prefix: string, name: string, primary: bool, domain?: string}|null
+     */
+    public static function mountForAccount(object $account): ?array
+    {
+        $mounts = array_values(array_filter(
+            self::mounts(),
+            static fn (array $mount): bool => self::modelForGuard($mount['guard']) === $account::class,
+        ));
+        $current = self::mountGuardForCurrentRoute();
+
+        foreach ($mounts as $mount) {
+            if ($mount['guard'] === $current) {
+                return $mount;
+            }
+        }
+
+        return $mounts[0] ?? null;
+    }
+
+    /**
+     * Whether a mount has a password reset to offer. The primary one always does, through
+     * `fortify.passwords` or the application's default broker when that is unset.
+     */
+    public static function offersPasswordReset(string $guard): bool
+    {
+        return $guard === self::guard() || self::passwordBroker($guard) !== null;
+    }
+
+    public static function afterLoginRedirect(): string
+    {
+        return self::redirectFor('after_login', 'dashboard')
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            ?? config(key: 'laranail.authkit-preset.redirects.after_login', default: '/dashboard');
     }
 
     public static function afterRegistrationRedirect(): string
     {
-        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        return config(key: 'laranail.authkit-preset.redirects.after_registration', default: '/dashboard');
+        return self::redirectFor('after_registration', 'dashboard')
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            ?? config(key: 'laranail.authkit-preset.redirects.after_registration', default: '/dashboard');
     }
 
     public static function afterLogoutRedirect(): string
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         return config(key: 'laranail.authkit-preset.redirects.after_logout', default: '/');
+    }
+
+    /**
+     * The redirect for a request on an additional mount, or null to use the package-wide one.
+     *
+     * The package-wide defaults are the primary mount's pages, which another guard cannot open. A
+     * mount's `redirects` option wins; without one, the mount uses its own page.
+     */
+    public static function redirectFor(string $key, string $page): ?string
+    {
+        $guard = self::mountGuardForCurrentRoute();
+
+        if ($guard === null || $guard === self::guard()) {
+            return null;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $configured = config(key: "laranail.authkit-preset.guards.{$guard}.redirects.{$key}");
+
+        if (is_string($configured) && $configured !== '') {
+            return $configured;
+        }
+
+        // Every additional mount lands on its own page, whether it has a host or only a prefix.
+        foreach (self::mounts() as $mount) {
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            if ($mount['guard'] === $guard && app('router')->has($mount['name'] . $page)) {
+                return route($mount['name'] . $page);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -425,5 +611,98 @@ class AuthPreset
             FrontendStack::Blade => 'laranail/authkit-preset::blade.' . $page,
             default              => throw new LogicException('The configured laranail/authkit-preset stack is not installed.'),
         };
+    }
+
+    private static function namedBroker(string $guard): ?string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $primary = config(key: 'fortify.passwords');
+        $primary = is_string($primary) ? $primary : null;
+
+        if ($guard === self::guard()) {
+            return $primary;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $named = config(key: "laranail.authkit-preset.guards.{$guard}.passwords");
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $provider = config(key: "auth.guards.{$guard}.provider");
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $brokers = (array) config(key: 'auth.passwords', default: []);
+
+        if (is_string($named) && $named !== '') {
+            if (($brokers[$named]['provider'] ?? null) !== $provider) {
+                throw new InvalidArgumentException(sprintf(
+                    'laranail/authkit-preset: the [%s] mount names the password broker [%s], which is not for its guard\'s users.',
+                    $guard,
+                    $named,
+                ));
+            }
+
+            return $named;
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        if ($provider === config(key: 'auth.guards.' . self::guard() . '.provider')) {
+            return $primary;
+        }
+
+        foreach ($brokers as $broker => $options) {
+            if (($options['provider'] ?? null) === $provider) {
+                return (string) $broker;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether another population's broker writes to the same token table. Tokens are keyed by the
+     * email address alone, so one would stand for both accounts that have it.
+     */
+    private static function sharesTokenTable(string $broker): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $brokers = (array) config(key: 'auth.passwords', default: []);
+        $store = static fn (array $options): string => ($options['connection'] ?? '') . '|' . ($options['table'] ?? '');
+        $population = static function (array $options): string {
+            $provider = (string) ($options['provider'] ?? '');
+
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            return (string) (config(key: "auth.providers.{$provider}.model") ?? $provider);
+        };
+
+        $own = (array) ($brokers[$broker] ?? []);
+
+        foreach ($brokers as $options) {
+            if (is_array($options) && $store($options) === $store($own) && $population($options) !== $population($own)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The `domain` key of a mount, absent when it has none. A bare host name only: a route
+     * parameter would have to be supplied to every `route()` call the package makes.
+     *
+     * @return array{domain?: string}
+     */
+    private static function domainEntry(mixed $domain): array
+    {
+        if ($domain === null || $domain === '') {
+            return [];
+        }
+
+        if (! is_string($domain) || filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false) {
+            throw new InvalidArgumentException(sprintf(
+                'laranail/authkit-preset: a mount domain must be a bare host name such as auth.example.com, got [%s].',
+                is_scalar($domain) ? (string) $domain : get_debug_type($domain),
+            ));
+        }
+
+        return ['domain' => strtolower($domain)];
     }
 }

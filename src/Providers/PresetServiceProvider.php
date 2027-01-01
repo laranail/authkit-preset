@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Laravel\Fortify\Fortify;
 use Illuminate\Routing\Router;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,7 +19,9 @@ use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Support;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\AuthKit\Preset\Actions\CreateNewUser;
 use Simtabi\Laranail\Package\Tools\Enums\DeprecationNotice;
@@ -81,6 +84,12 @@ class PresetServiceProvider extends PackageServiceProvider
 
         $this->mergeConfigFrom($this->packagePath('config/laranail/authkit-preset.php'), 'laranail.authkit-preset');
 
+        // After every register(), so a guard declared in one is seen, and before impersonator
+        // boots and reads its own config.
+        if (class_exists(\Simtabi\Laranail\Impersonator\Laravel\ImpersonationManager::class)) {
+            $this->app->booting(fn () => $this->app->make(Support\ImpersonationBridge::class)->configure());
+        }
+
         // Fortify retains its profile action as a singleton. Resolve the email link at call time
         // so its injected service cannot keep another request's guard or mutate shared config.
         $this->app->when(\Simtabi\Laranail\AuthKit\Services\EmailChange::class)
@@ -118,7 +127,8 @@ class PresetServiceProvider extends PackageServiceProvider
         // redirects.* block was inert -- documented, configurable, and ignored. Resolved at
         // read time so a value set after boot still applies; null defers to the core.
         AuthKit::resolveRedirectsUsing(
-            fn (string $key): ?string => config(key: "laranail.authkit-preset.redirects.{$key}"),
+            fn (string $key): ?string => Support\AuthPreset::redirectFor($key, in_array($key, ['after_logout', 'after_password_reset'], true) ? 'login' : 'dashboard')
+                ?? config(key: "laranail.authkit-preset.redirects.{$key}"),
         );
 
         // Fortify derives several destinations from fortify.home, whose default is '/home' -- a
@@ -158,6 +168,8 @@ class PresetServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        Support\SessionDefaults::apply($this->app->make(ConfigRepository::class));
+
         $this->registerCommands();
         $this->registerComponents();
         $this->loadViews();
@@ -191,12 +203,83 @@ class PresetServiceProvider extends PackageServiceProvider
                 config()->set('passkeys.user_handle_secret', (string) config(key: 'app.key'));
             }
 
+            $this->trustMountOrigins();
+            $this->keepApiOffOtherMounts();
+            $this->connectImpersonation();
+            $this->separateGuardSessions();
+            $this->linkMailsToMounts();
+
             // Applied to the whole web group rather than to this package's routes alone, because
             // the pages that leak are the application's own -- a dashboard, an account page --
             // not the login form. The middleware returns early for a guest.
             $this->app->make('router')->pushMiddlewareToGroup('web', PreventAuthenticatedPageCaching::class);
             $this->app->make('router')->pushMiddlewareToGroup('web', ScopePasswordConfirmation::class);
         });
+    }
+
+    /** The recipient's mount's name for a route, or null when no mount of theirs registers it. */
+    private static function mountRouteName(object $account, string $route): ?string
+    {
+        $mount = Support\AuthPreset::mountForAccount($account);
+        $name = $mount === null ? null : $mount['name'] . $route;
+
+        return $name !== null && app('router')->has($name) ? $name : null;
+    }
+
+    /**
+     * A passkey ceremony is refused from an origin not listed, and Passkeys lists only app.url.
+     * A mount's host is added with app.url's scheme and port. The browser still requires the
+     * relying-party id to be that host or a parent of it.
+     */
+    private function trustMountOrigins(): void
+    {
+        $domains = Support\AuthPreset::mountDomains();
+
+        if ($domains === []) {
+            return;
+        }
+
+        $config = $this->app->make(ConfigRepository::class);
+        $url = (string) $config->get('app.url');
+        $scheme = parse_url($url, PHP_URL_SCHEME) ?: 'https';
+        $port = parse_url($url, PHP_URL_PORT);
+
+        $origins = array_map(
+            static fn (string $domain): string => $scheme . '://' . $domain . ($port ? ':' . $port : ''),
+            $domains,
+        );
+
+        $config->set('passkeys.allowed_origins', array_values(array_unique([...(array) $config->get('passkeys.allowed_origins', []), ...$origins])));
+    }
+
+    /**
+     * The reset and verification mails link to the bare `password.reset` and `verification.verify`,
+     * which are the primary mount's. A link asked for on another mount, or for a mount with its own
+     * host, points at that mount instead; a host-bound route also takes its host from config rather
+     * than from the request's Host header. A callback the application set first is left alone.
+     */
+    private function linkMailsToMounts(): void
+    {
+        if (count(Support\AuthPreset::mounts()) === 1 && Support\AuthPreset::mountDomains() === []) {
+            return;
+        }
+
+        if (ResetPassword::$createUrlCallback === null) {
+            ResetPassword::createUrlUsing(static function (mixed $notifiable, string $token): string {
+                $parameters = ['token' => $token, 'email' => $notifiable->getEmailForPasswordReset()];
+                $name = self::mountRouteName($notifiable, 'password.reset');
+
+                return $name === null ? url(route('password.reset', $parameters, false)) : route($name, $parameters);
+            });
+        }
+
+        if (VerifyEmail::$createUrlCallback === null) {
+            VerifyEmail::createUrlUsing(static fn (mixed $notifiable): string => URL::temporarySignedRoute(
+                self::mountRouteName($notifiable, 'verification.verify') ?? 'verification.verify',
+                now()->addMinutes((int) config('auth.verification.expire', 60)),
+                ['id' => $notifiable->getKey(), 'hash' => sha1((string) $notifiable->getEmailForVerification())],
+            ));
+        }
     }
 
     /**
@@ -296,6 +379,73 @@ class PresetServiceProvider extends PackageServiceProvider
 
             return $limits;
         };
+    }
+
+    /**
+     * AuthKit's REST API signs in the primary guard, so an additional mount's host does not serve
+     * it. A route with a `domain` of its own already answers there and nowhere else.
+     */
+    private function keepApiOffOtherMounts(): void
+    {
+        if (Support\AuthPreset::mountDomains() === []) {
+            return;
+        }
+
+        $prefix = AuthKit::apiRouteNamePrefix();
+
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            if ($route->getDomain() === null && str_starts_with((string) $route->getName(), $prefix)) {
+                $route->middleware(\Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RefuseForeignMountHost::class . ':primary');
+            }
+        }
+    }
+
+    private function separateGuardSessions(): void
+    {
+        $paths = array_column((array) config(key: 'laranail.authkit-preset.guards', default: []), 'session_paths');
+
+        if (array_filter($paths) !== []) {
+            // Global, so it runs before the `web` group starts the session.
+            $this->app->singleton(\Simtabi\Laranail\AuthKit\Preset\Http\Middleware\SelectGuardSession::class);
+            $this->app->make(\Illuminate\Contracts\Http\Kernel::class)->pushMiddleware(\Simtabi\Laranail\AuthKit\Preset\Http\Middleware\SelectGuardSession::class);
+        }
+    }
+
+    private function connectImpersonation(): void
+    {
+        if (! class_exists(\Simtabi\Laranail\Impersonator\Laravel\ImpersonationManager::class)) {
+            return;
+        }
+
+        $bridge = $this->app->make(Support\ImpersonationBridge::class);
+
+        if ($bridge->declared() === null) {
+            return;
+        }
+
+        $bridge->listen($this->app->make(\Illuminate\Contracts\Events\Dispatcher::class));
+
+        // impersonator allows any signed-in operator when no gate is defined. Declaring which
+        // guard may impersonate is not saying which of its users, so nobody may until the
+        // application defines the ability.
+        $gate = $this->app->make(\Illuminate\Contracts\Auth\Access\Gate::class);
+        $ability = (string) config(key: 'laranail.impersonator.authorization.gate_ability', default: 'impersonate');
+
+        if ($ability !== '' && ! $gate->has($ability)) {
+            $gate->define($ability, static fn (): bool => false);
+        }
+
+        // In the `web` group, so it refuses before a route asks the operator for the target's
+        // password. API routes are not in that group and take it one by one.
+        $refusal = \Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RefuseWhileImpersonating::class;
+        $router = $this->app->make('router');
+        $router->pushMiddlewareToGroup('web', $refusal);
+
+        foreach ($router->getRoutes()->getRoutes() as $route) {
+            if (str_starts_with((string) $route->getName(), AuthKit::apiRouteNamePrefix())) {
+                $route->middleware($refusal);
+            }
+        }
     }
 
     private function registerFortifyViews(): void

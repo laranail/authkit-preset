@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 
 /**
- * Points Laravel Passkeys' `passkeys.guard` at the current mount while a passkey request runs.
+ * Points Laravel Passkeys' `passkeys.guard` and `passkeys.redirect` at the current mount while a
+ * passkey request runs.
  *
  * Passkeys ships a single global guard setting. The preset's own passkey controllers resolve the
  * mount guard explicitly, but any callback or listener reached during the request reads this
@@ -25,12 +26,16 @@ final readonly class ResolvePasskeyGuard
     public function handle(Request $request, Closure $next): Response
     {
         $previous = $this->config->get('passkeys.guard');
+        $redirect = $this->config->get('passkeys.redirect');
         $this->config->set('passkeys.guard', AuthPreset::guardForCurrentRoute());
+        // Set at boot to the primary mount's page, which another guard cannot open.
+        $this->config->set('passkeys.redirect', AuthPreset::afterLoginRedirect());
 
         try {
             return $next($request);
         } finally {
             $this->config->set('passkeys.guard', $previous);
+            $this->config->set('passkeys.redirect', $redirect);
         }
     }
 }

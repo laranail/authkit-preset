@@ -18,4 +18,6 @@ return [
     'routes'               => 'Publish the preset route files.',
     'views'                => 'Publish the preset Blade views.',
     'environment'          => 'Append missing session and selected captcha variables to .env and .env.example.',
+    'shorten_lifetime'     => 'Laravel set SESSION_LIFETIME=120. Shorten the idle timeout to 60 minutes?',
+    'environment_kept'     => ':key is already set, so it was left alone. The recommended value is :value.',
 ];

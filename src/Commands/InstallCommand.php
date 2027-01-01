@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Commands;
 
+use Closure;
 use ReflectionClass;
 use RuntimeException;
 use Illuminate\Support\Str;
@@ -49,6 +50,14 @@ class InstallCommand extends PackageToolsInstallCommand
     private const string TAILWIND_BLADE_SOURCE = "@source '../../vendor/laranail/*/resources/views/**/*.blade.php';";
 
     private const string PASSKEYS_NPM_PACKAGE = '@laravel/passkeys';
+
+    /** Written only where an env file has no value of its own. */
+    private const array SESSION_DEFAULTS = [
+        'SESSION_LIFETIME'                           => '60',
+        'AUTHKIT_SESSIONS_ABSOLUTE_LIFETIME_MINUTES' => '1440',
+        'AUTHKIT_PRESET_REMEMBER_MINUTES'            => '43200',
+        'AUTHKIT_PRESET_HOST_COOKIE'                 => 'true',
+    ];
 
     private const array INSTALL_STEPS = ['model', 'config', 'tailwind', 'passkeys', 'migrations', 'routes', 'views', 'environment'];
 
@@ -181,7 +190,20 @@ class InstallCommand extends PackageToolsInstallCommand
         }
 
         if ($this->shouldRunStep('environment', __('laranail/authkit-preset::installer.environment'))) {
-            $this->configureEnvironment(wantsBotProtection: $wantsBotProtection);
+            $kept = $this->configureEnvironment(wantsBotProtection: $wantsBotProtection);
+
+            // A new application already sets 120, so "only where unset" would never reach it.
+            if ($this->input->isInteractive() && in_array('SESSION_LIFETIME', $kept, true)
+                && $this->shortenSkeletonLifetime(base_path(path: '.env'), fn (): bool => $this->confirm(
+                    __('laranail/authkit-preset::installer.shorten_lifetime'),
+                    true,
+                ))) {
+                $kept = array_values(array_diff($kept, ['SESSION_LIFETIME']));
+            }
+
+            foreach ($kept as $key) {
+                $this->warn(string: __('laranail/authkit-preset::installer.environment_kept', ['key' => $key, 'value' => self::SESSION_DEFAULTS[$key]]));
+            }
         }
 
         if ($dryRun) {
@@ -682,7 +704,8 @@ class InstallCommand extends PackageToolsInstallCommand
         file_put_contents(filename: $configPath, data: $contents);
     }
 
-    private function configureEnvironment(bool $wantsBotProtection, ?string $envPath = null, ?string $envExamplePath = null): void
+    /** @return list<string> Session defaults `.env` already sets to something else. */
+    private function configureEnvironment(bool $wantsBotProtection, ?string $envPath = null, ?string $envExamplePath = null): array
     {
         $envPath ??= base_path(path: '.env');
         $envExamplePath ??= base_path(path: '.env.example');
@@ -694,6 +717,7 @@ class InstallCommand extends PackageToolsInstallCommand
         // it in .env says so. The reverse default fails silently and in the dangerous direction:
         // a session cookie travelling in clear text over a shared network.
         $variables['SESSION_SECURE_COOKIE'] = 'true';
+        $variables += self::SESSION_DEFAULTS;
 
         if ($wantsBotProtection) {
             $variables['CAPTCHA_PROVIDER'] = 'turnstile';
@@ -701,13 +725,52 @@ class InstallCommand extends PackageToolsInstallCommand
             $variables['CAPTCHA_SECRET_KEY'] = '';
         }
 
-        if (count(value: $variables) === 0) {
-            return;
-        }
+        $kept = $this->keptSessionDefaults(path: $envPath);
 
         foreach ([$envPath, $envExamplePath] as $path) {
             $this->appendMissingEnvironmentVariables(path: $path, variables: $variables);
         }
+
+        return $kept;
+    }
+
+    /**
+     * Replace Laravel's own `SESSION_LIFETIME=120` once asked. Any other value was chosen by
+     * somebody, so it is left alone and not asked about.
+     *
+     * @param Closure(): bool $confirmed
+     */
+    private function shortenSkeletonLifetime(string $path, Closure $confirmed): bool
+    {
+        $contents = file_exists(filename: $path) ? (string) file_get_contents(filename: $path) : '';
+        $skeleton = '/^SESSION_LIFETIME=120[ \t]*(?=\r?$)/m';
+
+        if (preg_match(pattern: $skeleton, subject: $contents) !== 1 || ! $confirmed()) {
+            return false;
+        }
+
+        file_put_contents(
+            filename: $path,
+            data: (string) preg_replace($skeleton, 'SESSION_LIFETIME=' . self::SESSION_DEFAULTS['SESSION_LIFETIME'], $contents),
+        );
+
+        return true;
+    }
+
+    /** @return list<string> */
+    private function keptSessionDefaults(string $path): array
+    {
+        $contents = file_exists(filename: $path) ? (string) file_get_contents(filename: $path) : '';
+        $kept = [];
+
+        foreach (self::SESSION_DEFAULTS as $key => $value) {
+            if (preg_match(pattern: '/^\s*(?:export\s+)?' . $key . '\s*=(.*)$/m', subject: $contents, matches: $found) === 1
+                && mb_trim(string: $found[1], characters: " \t\r\"'") !== $value) {
+                $kept[] = $key;
+            }
+        }
+
+        return $kept;
     }
 
     /** @param array<string, string> $variables */

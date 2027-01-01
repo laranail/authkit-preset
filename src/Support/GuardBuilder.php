@@ -1,0 +1,225 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Simtabi\Laranail\AuthKit\Preset\Support;
+
+use InvalidArgumentException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Config\Repository as Config;
+
+/**
+ * Declares a second kind of user: its guard, provider, reset broker and mount.
+ *
+ * It writes ordinary `auth.*` and `laranail.authkit-preset.guards.*` config and nothing else, so a
+ * mount declared here and one declared in the config file are the same thing. Call it from a
+ * service provider's register(), before the routes load.
+ *
+ * ```php
+ * AuthPreset::addGuard('admin')->model(Admin::class)->domain('admin.example.com')->dashboard('/admin')->register();
+ * ```
+ */
+final class GuardBuilder
+{
+    /** @var class-string|null */
+    private ?string $model = null;
+
+    private ?string $provider = null;
+
+    private ?string $resetTable = null;
+
+    /** @var array<string, mixed> */
+    private array $mount = [];
+
+    private ?int $rememberMinutes = null;
+
+    private bool $sharedSession = false;
+
+    public function __construct(
+        private readonly string $name,
+        private readonly Config $config,
+    ) {}
+
+    /** @param class-string $model an Eloquent model that can sign in; it names the user table */
+    public function model(string $model): self
+    {
+        $this->model = $model;
+
+        return $this;
+    }
+
+    public function provider(string $provider): self
+    {
+        $this->provider = $provider;
+
+        return $this;
+    }
+
+    /** The password reset token table, `<guard>_password_reset_tokens` unless set. */
+    public function resetTable(string $table): self
+    {
+        $this->resetTable = $table;
+
+        return $this;
+    }
+
+    public function prefix(string $prefix): self
+    {
+        $this->mount['prefix'] = $prefix;
+
+        return $this;
+    }
+
+    public function routeName(string $name): self
+    {
+        $this->mount['name'] = $name;
+
+        return $this;
+    }
+
+    public function domain(string $domain): self
+    {
+        $this->mount['domain'] = $domain;
+
+        return $this;
+    }
+
+    /** @param list<string> $middleware added to this mount's routes only */
+    public function middleware(array $middleware): self
+    {
+        $this->mount['middleware'] = $middleware;
+
+        return $this;
+    }
+
+    /** Where this guard lands after signing in or registering. */
+    public function dashboard(string $url): self
+    {
+        $this->mount['redirects'] = ['after_login' => $url, 'after_registration' => $url];
+
+        return $this;
+    }
+
+    public function registration(bool $open = true): self
+    {
+        $this->mount['registration'] = $open;
+
+        return $this;
+    }
+
+    public function rememberFor(int $minutes): self
+    {
+        $this->rememberMinutes = $minutes;
+
+        return $this;
+    }
+
+    /**
+     * Keep this guard in the session the other guards use. By default a guard on the main host has
+     * a session of its own, on its prefix and dashboard paths.
+     */
+    public function sharedSession(): self
+    {
+        $this->sharedSession = true;
+
+        return $this;
+    }
+
+    /**
+     * More paths of the application that belong to this guard, served from its session.
+     *
+     * @param list<string> $paths
+     */
+    public function sessionPaths(array $paths): self
+    {
+        $this->mount['session_paths'] = $paths;
+
+        return $this;
+    }
+
+    /** Let this guard's users impersonate another guard's, through laranail/impersonator. */
+    public function impersonates(string $guard): self
+    {
+        $this->mount['impersonates'] = $guard;
+
+        return $this;
+    }
+
+    public function register(): void
+    {
+        $model = $this->model;
+        $provider = $this->provider ?? str($this->name)->plural()->toString();
+        $table = $this->resetTable ?? $this->name . '_password_reset_tokens';
+
+        if ($this->name === AuthPreset::guard()) {
+            $this->refuse('is the primary guard, which Fortify and the preset configure');
+        }
+
+        if ($model === null || ! is_subclass_of($model, Model::class) || ! is_subclass_of($model, Authenticatable::class)) {
+            $this->refuse('needs model(): an Eloquent model that can sign in');
+        }
+
+        $guard = ['driver' => 'session', 'provider' => $provider];
+        $existing = $this->config->get('auth.guards.' . $this->name);
+
+        if (is_array($existing) && ($existing['driver'] ?? null) !== 'session') {
+            $this->refuse('is already defined in auth.guards with another driver');
+        }
+
+        if (is_array($existing) && ($existing['provider'] ?? null) !== $provider) {
+            $this->refuse('is already defined in auth.guards with another provider');
+        }
+
+        foreach ((array) $this->config->get('auth.providers', []) as $name => $other) {
+            if (($other['model'] ?? null) === $model && $name !== $provider) {
+                $this->refuse(sprintf('would sign in [%s], which the [%s] provider already does', $model, $name));
+            }
+        }
+
+        foreach ((array) $this->config->get('auth.guards', []) as $name => $other) {
+            if ($name !== $this->name && ($other['provider'] ?? null) === $provider) {
+                $this->refuse(sprintf('would share the [%s] provider with the [%s] guard', $provider, $name));
+            }
+        }
+
+        foreach ((array) $this->config->get('auth.passwords', []) as $name => $broker) {
+            if (($broker['table'] ?? null) === $table && $name !== $provider) {
+                $this->refuse(sprintf('would share the [%s] reset table with the [%s] broker', $table, $name));
+            }
+        }
+
+        $this->config->set('auth.guards.' . $this->name, $this->rememberMinutes === null
+            ? $guard
+            : [...$guard, 'remember' => $this->rememberMinutes]);
+        $this->config->set('auth.providers.' . $provider, ['driver' => 'eloquent', 'model' => $model]);
+        $this->config->set('auth.passwords.' . $provider, ['provider' => $provider, 'table' => $table, 'expire' => 60, 'throttle' => 60]);
+        $this->config->set('laranail.authkit-preset.guards.' . $this->name, [...$this->withSessionPaths(), 'passwords' => $provider]);
+    }
+
+    /**
+     * A host of its own already separates the session cookie, and impersonation signs in through
+     * the session the two guards share.
+     *
+     * @return array<string, mixed>
+     */
+    private function withSessionPaths(): array
+    {
+        if ($this->sharedSession || isset($this->mount['domain']) || isset($this->mount['impersonates'])) {
+            return $this->mount;
+        }
+
+        $prefix = (string) ($this->mount['prefix'] ?? $this->name . '/' . AuthPreset::webPrefix());
+        $dashboard = (string) parse_url((string) ($this->mount['redirects']['after_login'] ?? ''), PHP_URL_PATH);
+        $paths = [$prefix, $dashboard, ...($this->mount['session_paths'] ?? [])];
+
+        return [...$this->mount, 'session_paths' => array_values(array_unique(array_filter(
+            array_map(static fn (string $path): string => trim($path, '/'), $paths),
+        )))];
+    }
+
+    private function refuse(string $why): never
+    {
+        throw new InvalidArgumentException(sprintf('laranail/authkit-preset: the [%s] guard %s.', $this->name, $why));
+    }
+}

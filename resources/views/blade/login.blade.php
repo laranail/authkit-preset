@@ -97,7 +97,7 @@
                 <label for="remember" class="ml-3 block text-sm text-gray-700">{{ __('laranail/authkit-preset::messages.login.remember') }}</label>
             </div>
 
-            @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::passwordReset()))
+            @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::passwordReset()) && \Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::offersPasswordReset(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::guardForCurrentRoute()))
                 <a href="{{ route(\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::routeNameForCurrentRoute('password.request')) }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-500">
                     {{ __('laranail/authkit-preset::messages.login.forgot') }}
                 </a>

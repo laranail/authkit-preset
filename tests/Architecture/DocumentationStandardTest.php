@@ -21,7 +21,7 @@ function presetDocPages(): array
     // assertion below pass having inspected nothing, and a page added without its README link
     // or footer should be a deliberate edit to this number. No page sits in a subdirectory today;
     // one that does would need the `../../` footer and a second glob here.
-    expect($pages)->toHaveCount(27)
+    expect($pages)->toHaveCount(28)
         ->and(glob(dirname(__DIR__, 2) . '/docs/*/*.md'))->toBe([]);
 
     return $pages;
@@ -91,7 +91,7 @@ it('documents every environment variable the config reads, and reads every one i
     $documented = array_values(array_unique($documented));
 
     // Non-vacuity, as a count: a regex that stopped matching would empty both differences and pass.
-    expect($inConfig)->toHaveCount(17);
+    expect($inConfig)->toHaveCount(20);
 
     expect(array_values(array_diff($inConfig, $documented)))->toBe([], 'read by config, undocumented');
 

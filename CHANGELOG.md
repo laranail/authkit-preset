@@ -7,6 +7,42 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- A mount can have its own host: `laranail.authkit-preset.domain` (`AUTHKIT_PRESET_DOMAIN`) for the
+  primary one, `domain` on each entry under `guards`. See `docs/route-configuration.md`.
+- A `passwords` option on an additional mount names its password broker.
+- The installer writes safer session defaults where unset: a 60 minute idle and 24 hour overall
+  timeout, 30 day "remember me" and a `__Host-` session cookie name. The new cookie name signs
+  signed-in users out once. See `docs/environment.md`.
+- An interactive install offers to replace Laravel's own `SESSION_LIFETIME=120` with 60.
+- `AuthPreset::addGuard()` declares a second kind of user with its own provider, reset table, mount
+  and session cookie. See `docs/guards.md`.
+- Mount options `middleware` and `session_paths`.
+- Optional impersonation across guards through `laranail/impersonator`: nobody may until the app
+  defines the `impersonate` gate, and account changes are refused while it lasts.
+
+### Security
+
+- Password reset on an additional mount used the primary population's broker, so it mailed and reset
+  the customer account that shared the address. It now uses the mount's own.
+- A signed-out visitor of an additional mount's page was sent to the primary mount's sign-in form,
+  and a signed-in one on its guest pages to the primary dashboard. Both now stay on the mount.
+- Reset and verification mails asked for on an additional mount linked to the primary mount.
+- An additional mount without its own domain sent its users to the primary dashboard after sign-in
+  (by password or passkey) and registration. It now uses its own dashboard and login page.
+- A two-factor sign-in started on one guard could be finished on another mount's challenge page.
+  It now returns to that mount's sign-in page.
+- Accounts with the same id on two guards shared the request limits on an additional mount's pages.
+  The primary mount's limits are unchanged.
+- An additional mount offers no password reset while its broker writes to the same token table as
+  another population's. Tokens are keyed by the email address alone, so give the broker its own
+  `table`. See `docs/password-reset.md`.
+- With mount domains, an additional mount's host served the primary guard's REST API. It now
+  answers 404 there.
+
+Published route files are copies: republish `web.php` and `web-mount.php` to get these.
+
 ## [0.8.0] - 2027-01-05
 
 ### Security
@@ -36,7 +72,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **Breaking:** `laranail/authkit` 0.7 and `laranail/captcha` 0.3 are required, for their security
+- **Breaking:** `laranail/authkit` 0.7 (0.7.0-rc.2 or later) and `laranail/captcha` 0.3 are required, for their security
   fixes.
 - **Breaking:** `laranail/otp` 0.4 or later is required. The code field passes `size` to the OTP
   input, which 0.3 ignores.
