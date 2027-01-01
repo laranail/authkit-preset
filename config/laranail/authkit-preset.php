@@ -169,6 +169,14 @@ return [
         'two_factor_disable'        => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
         'two_factor_recovery_codes' => ['max_attempts' => 5, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
         'two_factor_challenge'      => ['max_attempts' => 5, 'per_ip_max_attempts' => 5, 'decay_minutes' => 1],
+        // The sign-in pages have no account to count, so the per-address figure decides.
+        'login'          => ['max_attempts' => 10, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'register'       => ['max_attempts' => 10, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'password_email' => ['max_attempts' => 10, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'password_reset' => ['max_attempts' => 10, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'passkey'        => ['max_attempts' => 10, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
+        'verification'   => ['max_attempts' => 6, 'per_ip_max_attempts' => 12, 'decay_minutes' => 1],
+        'email_change'   => ['max_attempts' => 6, 'per_ip_max_attempts' => 12, 'decay_minutes' => 1],
     ],
 
     /*
@@ -205,6 +213,10 @@ return [
     | false to never load it. Elsewhere, build your assets.
     |
     */
+
+    // A view namespace to take pages from, a page it lacks keeping this package's. A mount's
+    // `design` wins over it, and a page named under `views` wins over both.
+    'design' => null,
 
     // Pages rendered from the application's own view instead: ['login' => 'auth.sign-in'].
     'views' => [],

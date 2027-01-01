@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Simtabi\Laranail\AuthKit\Preset\Support;
 
+use LogicException;
 use InvalidArgumentException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Simtabi\Laranail\AuthKit\Support\AuthKitBuilder;
 use Illuminate\Contracts\Config\Repository as Config;
 
 /**
@@ -36,6 +39,8 @@ final class GuardBuilder
 
     private bool $sharedSession = false;
 
+    private ?bool $underGuard = null;
+
     public function __construct(
         private readonly string $name,
         private readonly Config $config,
@@ -64,9 +69,17 @@ final class GuardBuilder
         return $this;
     }
 
-    public function prefix(string $prefix): self
+    /**
+     * Where the guard's pages sit. The guard's name goes in front when asked, and on its own when a
+     * mount without a host of its own would otherwise land on the primary guard's pages:
+     * `prefix('auth')` for `staff` is `staff/auth`.
+     *
+     * @param ?bool $underGuard true always nests under the guard's name, false never does
+     */
+    public function prefix(string $prefix, ?bool $underGuard = null): self
     {
         $this->mount['prefix'] = $prefix;
+        $this->underGuard = $underGuard;
 
         return $this;
     }
@@ -85,9 +98,23 @@ final class GuardBuilder
         return $this;
     }
 
-    /** @param list<string> $middleware added to this mount's routes only */
+    /**
+     * Added to every route of this mount, the sign-in pages included. Middleware that needs a
+     * signed-in user is refused: it would lock those pages.
+     *
+     * @param list<string> $middleware
+     */
     public function middleware(array $middleware): self
     {
+        foreach ($middleware as $entry) {
+            if (in_array(explode(':', $entry)[0], ['auth', 'verified', 'password.confirm'], true)) {
+                $this->refuse(sprintf(
+                    'cannot use [%s] on the whole mount, because its sign-in pages would need a signed-in user; the account pages already require one, and requireVerifiedEmail() covers verification',
+                    $entry,
+                ));
+            }
+        }
+
         $this->mount['middleware'] = $middleware;
 
         return $this;
@@ -97,6 +124,74 @@ final class GuardBuilder
     public function dashboard(string $url): self
     {
         $this->mount['redirects'] = ['after_login' => $url, 'after_registration' => $url];
+
+        return $this;
+    }
+
+    /** This mount's dashboard and account pages need a verified email address. */
+    public function requireVerifiedEmail(): self
+    {
+        $this->mount['verified_email'] = true;
+
+        return $this;
+    }
+
+    /** A captcha on this mount's guest forms, whatever the bot-protection feature says for the others. */
+    public function captcha(bool $enabled = true): self
+    {
+        $this->mount['captcha'] = $enabled;
+
+        return $this;
+    }
+
+    /** This mount's own figures for one of the named limiters under `throttles`. */
+    public function throttle(string $name, int $maxAttempts, int $perIpMaxAttempts, int $decayMinutes = 1): self
+    {
+        if (! is_array($this->config->get('laranail.authkit-preset.throttles.' . $name))) {
+            $this->refuse(sprintf('has no throttle [%s]', $name));
+        }
+
+        $this->mount['throttles'][$name] = [
+            'max_attempts'        => $maxAttempts,
+            'per_ip_max_attempts' => $perIpMaxAttempts,
+            'decay_minutes'       => $decayMinutes,
+        ];
+
+        return $this;
+    }
+
+    /** What is left null keeps the application's branding. */
+    public function branding(
+        ?string $name = null,
+        ?string $logoUrl = null,
+        ?string $faviconUrl = null,
+        ?string $primaryColor = null,
+        ?string $hoverColor = null,
+    ): self {
+        $this->mount['branding'] = array_filter([
+            'name'          => $name,
+            'logo_url'      => $logoUrl,
+            'favicon_url'   => $faviconUrl,
+            'primary_color' => $primaryColor,
+            'hover_color'   => $hoverColor,
+        ], static fn (?string $value): bool => $value !== null);
+
+        return $this;
+    }
+
+    /** Take this mount's pages from a registered view namespace, page by page. */
+    public function design(string $namespace): self
+    {
+        $this->mount['design'] = $namespace;
+
+        return $this;
+    }
+
+    /** Render one of this mount's pages from the application's own view. */
+    public function template(string $page, string $view): self
+    {
+        AuthPreset::assertPage($page);
+        $this->mount['views'][$page] = $view;
 
         return $this;
     }
@@ -160,6 +255,13 @@ final class GuardBuilder
             $this->refuse('needs model(): an Eloquent model that can sign in');
         }
 
+        // Laravel's `verified` lets a model without the contract through, so ask for it here.
+        if (($this->mount['verified_email'] ?? false) && ! is_subclass_of($model, MustVerifyEmail::class)) {
+            $this->refuse(sprintf('requires a verified email, which [%s] cannot give; implement MustVerifyEmail', $model));
+        }
+
+        $this->nestPrefix();
+
         $guard = ['driver' => 'session', 'provider' => $provider];
         $existing = $this->config->get('auth.guards.' . $this->name);
 
@@ -189,12 +291,36 @@ final class GuardBuilder
             }
         }
 
+        // The mounts are read as the package boots, so a guard added later would have no pages.
+        // @facade-call-exempt: Static declaration API asks whether boot has passed, retaining nothing.
+        if (app()->bound(AuthKitBuilder::BOOTED)) {
+            throw new LogicException(sprintf('laranail/authkit-preset: register the [%s] guard from a service provider\'s register(), not boot().', $this->name));
+        }
+
         $this->config->set('auth.guards.' . $this->name, $this->rememberMinutes === null
             ? $guard
             : [...$guard, 'remember' => $this->rememberMinutes]);
         $this->config->set('auth.providers.' . $provider, ['driver' => 'eloquent', 'model' => $model]);
         $this->config->set('auth.passwords.' . $provider, ['provider' => $provider, 'table' => $table, 'expire' => 60, 'throttle' => 60]);
         $this->config->set('laranail.authkit-preset.guards.' . $this->name, [...$this->withSessionPaths(), 'passwords' => $provider]);
+    }
+
+    /** Settled here, so the domain counts however late in the chain it was given. */
+    private function nestPrefix(): void
+    {
+        $prefix = $this->mount['prefix'] ?? null;
+
+        if (! is_string($prefix) || $this->underGuard === false) {
+            return;
+        }
+
+        $prefix = trim($prefix, '/');
+        $takesPrimary = ($this->mount['domain'] ?? null) === $this->config->get('laranail.authkit-preset.domain')
+            && $prefix === trim(AuthPreset::webPrefix(), '/');
+
+        if (($this->underGuard === true || $takesPrimary) && $prefix !== $this->name && ! str_starts_with($prefix, $this->name . '/')) {
+            $this->mount['prefix'] = rtrim($this->name . '/' . $prefix, '/');
+        }
     }
 
     /**

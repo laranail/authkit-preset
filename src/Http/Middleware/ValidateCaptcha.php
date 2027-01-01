@@ -7,7 +7,7 @@ namespace Simtabi\Laranail\AuthKit\Preset\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Simtabi\Laranail\Captcha\Rules\Captcha;
-use Simtabi\Laranail\AuthKit\Preset\Features;
+use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
 use Simtabi\Laranail\AuthKit\Http\Requests\RegisterRequest;
 use Simtabi\Laranail\AuthKit\Http\Requests\AttemptEmailPasswordLoginRequest;
 
@@ -20,7 +20,7 @@ class ValidateCaptcha
 
     public function handle(Request $request, Closure $next): mixed
     {
-        if (! Features::enabled(Features::botProtection())) {
+        if (! AuthPreset::captchaEnabled()) {
             return $next($request);
         }
 

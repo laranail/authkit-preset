@@ -8,7 +8,7 @@ use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Simtabi\Laranail\AuthKit\Support\GuardSetup;
 use Simtabi\Laranail\AuthKit\Preset\Support\GuardBuilder;
 
-/** One `registersImplementation()` call defines a guard in AuthKit and mounts its pages here. */
+/** One `registerGuard()` call defines a guard in AuthKit and mounts its pages here. */
 trait BuilderMountEnvironment
 {
     protected function defineEnvironment($app): void
@@ -17,7 +17,7 @@ trait BuilderMountEnvironment
 
         $app['config']->set('auth.providers.users.model', User::class);
 
-        AuthKit::configure()->registersImplementation('admin', static fn (GuardSetup $admin) => $admin
+        AuthKit::configure()->registerGuard('admin', static fn (GuardSetup $admin) => $admin
             ->model(Admin::class)
             ->rememberFor(120)
             ->mount(static fn (GuardBuilder $mount) => $mount->prefix('admin/auth')->dashboard('/admin')));

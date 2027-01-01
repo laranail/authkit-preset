@@ -54,8 +54,8 @@ trait SaasGuardsEnvironment
         $app['config']->set('auth.providers.users.model', User::class);
 
         AuthKit::configure()
-            ->registersImplementation('web', static fn (GuardSetup $customers) => $customers->primary())
-            ->registersImplementation('staff', static fn (GuardSetup $staff) => $staff
+            ->registerGuard('web', static fn (GuardSetup $customers) => $customers->primary())
+            ->registerGuard('staff', static fn (GuardSetup $staff) => $staff
                 ->model(SaasStaff::class)
                 ->rememberFor(480)
                 ->mount(static fn (GuardBuilder $pages) => $pages->prefix('staff/auth')->dashboard('/staff')));

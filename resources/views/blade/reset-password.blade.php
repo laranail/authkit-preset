@@ -57,7 +57,7 @@
             <x-laranail-authkit-preset::input-error :message="$errors->first('password_confirmation')" />
         </div>
 
-        @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::botProtection()))
+        @if (\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::captchaEnabled())
             <x-captcha />
         @endif
 

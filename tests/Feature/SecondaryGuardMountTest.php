@@ -59,7 +59,11 @@ it('renders the profile page on a secondary mount', function (): void {
     $admin = User::factory()->create();
 
     signedInOn($this, 'admin', $admin)
-        ->withSession(['auth.password_confirmed_at' => time()])
+        ->withSession([
+            'auth.password_confirmed_at' => $at = time(),
+            // Stamped, as the mount's own confirmation page leaves it.
+            'laranail-authkit-preset.password_confirmation' => ['guard' => 'admin', 'id' => (string) $admin->getKey(), 'at' => $at],
+        ])
         ->get(route('laranail-auth.admin.user-profile-information.edit'))
         ->assertOk();
 });

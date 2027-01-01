@@ -7,36 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
-
-- The devices page signs out all other browsers, or everywhere including this one.
-- `preset()` on AuthKit's fluent chain: features, paths, branding, redirects, code fields, throttles
-  and per-page templates from a service provider.
-- `views`: render one page from the application's own view.
-
-### Added
-
-- `mount()` inside AuthKit's `registersImplementation()` mounts a guard's pages. Needs
-  `laranail/authkit` `^0.7.0-rc.3`.
-- A worked SaaS example (customers and staff roles) in `docs/guards.md`, with a test.
-
-### Added
-
-- A mount can have its own host: `laranail.authkit-preset.domain` (`AUTHKIT_PRESET_DOMAIN`) for the
-  primary one, `domain` on each entry under `guards`. See `docs/route-configuration.md`.
-- A `passwords` option on an additional mount names its password broker.
-- The installer writes safer session defaults where unset: a 60 minute idle and 24 hour overall
-  timeout, 30 day "remember me" and a `__Host-` session cookie name. The new cookie name signs
-  signed-in users out once. See `docs/environment.md`.
-- An interactive install offers to replace Laravel's own `SESSION_LIFETIME=120` with 60.
-- `AuthPreset::addGuard()` declares a second kind of user with its own provider, reset table, mount
-  and session cookie. See `docs/guards.md`.
-- Mount options `middleware` and `session_paths`.
-- Optional impersonation across guards through `laranail/impersonator`: nobody may until the app
-  defines the `impersonate` gate, and account changes are refused while it lasts.
+## [0.8.0] - 2027-01-05
 
 ### Security
 
+- Two mounts on the same host and prefix are now refused even when no mount has a host. Before, the
+  later one silently took the other's sign-in pages.
+- A password confirmation recorded outside the mounts no longer counts on an additional guard's
+  pages, which ask for it again.
+- A guard registered from `boot()` is refused. It was defined with no pages, without a word.
+- `GuardBuilder::middleware()` refuses `auth`, `verified` and `password.confirm`, which put the
+  sign-in pages behind sign-in. Use `requireVerifiedEmail()` for verification.
 - Password reset on an additional mount used the primary population's broker, so it mailed and reset
   the customer account that shared the address. It now uses the mount's own.
 - A signed-out visitor of an additional mount's page was sent to the primary mount's sign-in form,
@@ -55,11 +36,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   answers 404 there.
 
 Published route files are copies: republish `web.php` and `web-mount.php` to get these.
-
-## [0.8.0] - 2027-01-05
-
-### Security
-
 - A wrong current password on the change-password page counts once toward account lockout. AuthKit
   0.7 counts it itself, and the preset counted it a second time.
 - A disabled account can no longer sign in with a passkey. The preset's passkey sign-in logged the
@@ -101,6 +77,41 @@ Published route files are copies: republish `web.php` and `web-mount.php` to get
   `laranail::authkit-preset-views`, after saving your changes). An old route copy still mounts the
   register routes, which now answer `404` for the form and create no account on submit. A login
   view published before 0.3.0 links to a route that no longer exists and fails on such a mount.
+
+### Added
+
+- `GuardBuilder::requireVerifiedEmail()`.
+- `design()`, on a mount and on `PresetSetup`: take pages from a view namespace.
+- `captcha()`, `throttle()`, `branding()` and `template()` on a guard's mount.
+- `login`, `register`, `password_email`, `password_reset`, `passkey`, `verification` and
+  `email_change` under `throttles`, in place of fixed `throttle:` figures. Each endpoint now has its
+  own counter: sign-in, registration and password reset no longer share one.
+- AuthKit's `requireTwoFactor()`, application-wide or on one guard, now covers the browser pages:
+  an account without a factor is sent to enrol, and a session that never answered its factor is
+  signed out. The `laranail-authkit-preset-two-factor` middleware does the same on your own pages.
+- `prefix()` nests a guard's pages under its name when they would take the primary guard's, and
+  `underGuard:` forces or forbids that.
+- Needs `laranail/authkit` `^0.7.0-rc.4`, for `registerGuard()` and `gates()`.
+- Guard examples in `docs/recipes/guard-examples.md`, with a test.
+- The devices page signs out all other browsers, or everywhere including this one.
+- `preset()` on AuthKit's fluent chain: features, paths, branding, redirects, code fields, throttles
+  and per-page templates from a service provider.
+- `views`: render one page from the application's own view.
+- `mount()` inside AuthKit's `registersImplementation()` mounts a guard's pages. Needs
+  `laranail/authkit` `^0.7.0-rc.3`.
+- A worked SaaS example (customers and staff roles) in `docs/guards.md`, with a test.
+- A mount can have its own host: `laranail.authkit-preset.domain` (`AUTHKIT_PRESET_DOMAIN`) for the
+  primary one, `domain` on each entry under `guards`. See `docs/route-configuration.md`.
+- A `passwords` option on an additional mount names its password broker.
+- The installer writes safer session defaults where unset: a 60 minute idle and 24 hour overall
+  timeout, 30 day "remember me" and a `__Host-` session cookie name. The new cookie name signs
+  signed-in users out once. See `docs/environment.md`.
+- An interactive install offers to replace Laravel's own `SESSION_LIFETIME=120` with 60.
+- `AuthPreset::addGuard()` declares a second kind of user with its own provider, reset table, mount
+  and session cookie. See `docs/guards.md`.
+- Mount options `middleware` and `session_paths`.
+- Optional impersonation across guards through `laranail/impersonator`: nobody may until the app
+  defines the `impersonate` gate, and account changes are refused while it lasts.
 
 ## [0.7.0] - 2026-12-30
 

@@ -61,3 +61,9 @@ foreach ($mounts as $mount) {
         $register();
     }
 }
+
+// Added after the routes exist, so it runs behind their own `auth`, and a published web-mount file
+// is covered as long as it keeps the route names.
+foreach ($mounts as $mount) {
+    AuthPreset::requireVerifiedEmailOn($mount);
+}

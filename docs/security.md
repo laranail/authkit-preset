@@ -12,7 +12,7 @@ The preset supplies authentication routes, not application authorization. Use HT
 - An additional guard mount registers nobody unless it sets `'registration' => true`. See [route configuration](route-configuration.md#more-than-one-user-population).
 - `Features::botProtection()` validates CAPTCHA server-side on guest web submissions, but not API routes. See [bot protection](bot-protection.md).
 - Signed-in pages follow AuthKit's session lock and absolute lifetime: a locked browser must unlock before going on, and an ended one is signed out. Signing a device out needs a fresh password confirmation and cycles the remember-me token. See [sessions](sessions.md).
-- Successful web login regenerates the session; web logout invalidates it and regenerates the CSRF token. Password resets and updates revoke personal tokens when the model supports them. Profile and email-change pages and submissions need a fresh password confirmation. With more than one guard mount, a confirmation counts only for the guard and account that gave it.
+- Successful web login regenerates the session; web logout invalidates it and regenerates the CSRF token. Password resets and updates revoke personal tokens when the model supports them. Profile and email-change pages and submissions need a fresh password confirmation. With more than one guard mount, a confirmation counts only for the guard and account that gave it, and one recorded by a route outside the mounts counts on the primary mount only.
 - When using the optional social package, treat provider credentials and linked-account records as sensitive. Follow its verified-email linking rules in the [social login guide](https://github.com/laranail/authkit-social-login/blob/main/docs/social-login.md).
 
 ## Deployment review

@@ -8,6 +8,7 @@ use LogicException;
 use Illuminate\Routing\Route;
 use InvalidArgumentException;
 use Laravel\Passkeys\Passkey;
+use Illuminate\View\FileViewFinder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
@@ -265,7 +266,12 @@ class AuthPreset
     /** A route on the active guard's mount, without retaining request state. */
     public static function routeNameForCurrentRoute(string $name): string
     {
-        $guard = self::guardForCurrentRoute();
+        return self::routeNameForGuard(self::guardForCurrentRoute(), $name);
+    }
+
+    /** A route on the guard's mount; the primary mount's when the guard has none. */
+    public static function routeNameForGuard(string $guard, string $name): string
+    {
         foreach (self::mounts() as $mount) {
             if ($mount['guard'] === $guard) {
                 return $mount['name'] . $name;
@@ -367,15 +373,10 @@ class AuthPreset
 
     /**
      * Two mounts on one host and prefix register the same URLs, and the later one silently loses
-     * or takes them. Only checked once a host is configured, so existing path-only setups boot as
-     * they did.
+     * or takes them: one population's sign-in page would answer for another's.
      */
     public static function assertDistinctMounts(): void
     {
-        if (self::mountDomains() === []) {
-            return;
-        }
-
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         $mainHost = strtolower((string) parse_url((string) config(key: 'app.url'), PHP_URL_HOST));
 
@@ -400,6 +401,37 @@ class AuthPreset
             }
 
             $seen[$key] = $mount['guard'];
+        }
+    }
+
+    /**
+     * Put `verified` on a mount's signed-in pages when the mount asks for it. Sign-in,
+     * verification, sign-out, the lock and password confirmation stay reachable.
+     *
+     * @param array{guard: string, prefix: string, name: string, primary: bool, domain?: string} $mount
+     */
+    public static function requireVerifiedEmailOn(array $mount): void
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        if (config(key: "laranail.authkit-preset.guards.{$mount['guard']}.verified_email") !== true) {
+            return;
+        }
+
+        if (! Features::enabled(Features::emailVerification())) {
+            throw new LogicException(sprintf(
+                'laranail/authkit-preset: the [%s] guard requires a verified email, but email verification is off.',
+                $mount['guard'],
+            ));
+        }
+
+        $pages = '/^' . preg_quote($mount['name'], '/')
+            . '(dashboard|user-password\.|user-profile-information\.|user-email-change\.|user-two-factor\.|user-passkeys\.|user-sessions\.|passkey\.registration-options$|passkey\.store$|passkey\.destroy$)/';
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        foreach (app('router')->getRoutes()->getRoutes() as $route) {
+            if (preg_match($pages, (string) $route->getName()) === 1) {
+                $route->middleware('verified:' . $mount['name'] . 'verification.notice');
+            }
         }
     }
 
@@ -542,6 +574,8 @@ class AuthPreset
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         $brand = (array) config(key: 'laranail.authkit-preset.branding', default: []);
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $brand = array_merge($brand, (array) config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.branding', default: []));
         $name = $brand['name'] ?? null;
         $url = static fn (mixed $value): ?string => is_string($value) && preg_match('~^(?:https://[^\s"\'<>]+|/(?!/)[^\s"\'<>]*)$~', $value) === 1 ? $value : null;
         $colour = static fn (mixed $value): ?string => is_string($value) && preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $value) === 1 ? $value : null;
@@ -600,6 +634,23 @@ class AuthPreset
         return $engine;
     }
 
+    /** Whether the current mount's guest forms carry a captcha. */
+    public static function captchaEnabled(): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $own = config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.captcha');
+
+        return is_bool($own) ? $own : Features::enabled(Features::botProtection());
+    }
+
+    /** Only a page the package renders can be given a view of its own. */
+    public static function assertPage(string $page): void
+    {
+        if (preg_match('/^[a-z0-9-]+$/', $page) !== 1 || ! is_file(__DIR__ . "/../../resources/views/blade/{$page}.blade.php")) {
+            throw new InvalidArgumentException("laranail/authkit-preset has no page [{$page}].");
+        }
+    }
+
     /**
      * The view name for one of this package's pages, on the configured stack.
      *
@@ -608,14 +659,48 @@ class AuthPreset
     public static function view(string $page): string
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        $own = config(key: 'laranail.authkit-preset.views.' . $page);
+        $own = config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.views.' . $page)
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            ?? config(key: 'laranail.authkit-preset.views.' . $page);
 
-        $view = is_string($own) && $own !== '' ? $own : match (self::stack()) {
+        $view = is_string($own) && $own !== '' ? $own : self::designed($page) ?? match (self::stack()) {
             FrontendStack::Blade => 'laranail/authkit-preset::blade.' . $page,
             default              => throw new LogicException('The configured laranail/authkit-preset stack is not installed.'),
         };
 
         return $view;
+    }
+
+    /** The view namespace the current mount's pages come from, or null for the package's own. */
+    public static function activeDesign(): ?string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $design = config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.design')
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            ?? config(key: 'laranail.authkit-preset.design');
+
+        return is_string($design) && $design !== '' ? $design : null;
+    }
+
+    /** The design's view for a page. A design need not draw every page. */
+    private static function designed(string $page): ?string
+    {
+        $design = self::activeDesign();
+
+        if ($design === null) {
+            return null;
+        }
+
+        // A misspelt name would otherwise show the default pages without a word.
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $finder = view()->getFinder();
+
+        if ($finder instanceof FileViewFinder && ! array_key_exists($design, $finder->getHints())) {
+            throw new LogicException("No view namespace [{$design}] is registered for the laranail/authkit-preset design.");
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return view()->exists("{$design}::{$page}") ? "{$design}::{$page}" : null;
     }
 
     private static function namedBroker(string $guard): ?string

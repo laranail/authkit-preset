@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Illuminate\Contracts\Auth\StatefulGuard;
+use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
@@ -63,6 +64,8 @@ final class PasskeyLoginController extends BasePasskeyLoginController
         // AuthKit's LoginUser signs in the way every other path does: it refuses a disabled
         // account, regenerates the session and dispatches SessionAuthenticated.
         $this->login->execute($passkey->user, $guardName, $request->remember());
+        // A passkey is a second factor by itself, as AuthKit's API treats it.
+        AuthKit::markTwoFactorVerified($request->session(), $guardName, $passkey->user);
 
         return $this->response;
     }

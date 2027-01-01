@@ -15,25 +15,29 @@ use Illuminate\Support\ServiceProvider;
  */
 function presetDocPages(): array
 {
-    $pages = glob(dirname(__DIR__, 2) . '/docs/*.md');
+    $docs = dirname(__DIR__, 2) . '/docs';
+    $pages = glob($docs . '/*.md');
+    $recipes = glob($docs . '/recipes/*.md');
 
-    // An exact count, not merely "not empty": a glob that stops matching would let every
-    // assertion below pass having inspected nothing, and a page added without its README link
-    // or footer should be a deliberate edit to this number. No page sits in a subdirectory today;
-    // one that does would need the `../../` footer and a second glob here.
+    // Exact counts, not merely "not empty": a glob that stops matching would let every assertion
+    // below pass having inspected nothing, and a page added without its README link or footer
+    // should be a deliberate edit to these numbers. Recipes are the only subdirectory.
     expect($pages)->toHaveCount(28)
-        ->and(glob(dirname(__DIR__, 2) . '/docs/*/*.md'))->toBe([]);
+        ->and($recipes)->toHaveCount(1)
+        ->and(glob($docs . '/*/*.md'))->toBe($recipes);
+
+    $pages = [...$pages, ...$recipes];
 
     return $pages;
 }
 
 it('ends every documentation page at the index', function (): void {
-    $footer = '[← Docs index](../README.md#documentation)';
-
     // The position the name claims, and exactly once: a footer with prose after it, or a page
     // holding it twice, both fail.
     foreach (presetDocPages() as $page) {
         $contents = rtrim((string) file_get_contents($page));
+        $up = basename(dirname($page)) === 'recipes' ? '../../' : '../';
+        $footer = "[← Docs index]({$up}README.md#documentation)";
 
         expect($contents)->toEndWith($footer)
             ->and(substr_count($contents, $footer))->toBe(1, basename($page) . ' must carry the footer once');
@@ -44,7 +48,7 @@ it('links every documentation page from the README index', function (): void {
     $readme = (string) file_get_contents(dirname(__DIR__, 2) . '/README.md');
 
     foreach (presetDocPages() as $page) {
-        expect($readme)->toContain('](docs/' . basename($page) . ')');
+        expect($readme)->toContain('](docs/' . explode('/docs/', $page)[1] . ')');
     }
 });
 

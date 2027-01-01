@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Workbench\App\Models\User;
-use Illuminate\Support\Facades\Route;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 
@@ -49,11 +48,12 @@ it('does not finish one guard pending challenge on another mount', function (): 
     $this->assertGuest('web');
 });
 
-it('gives each mount its own request budget for the same account id', function (): void {
-    $throttle = static fn (string $name): array => array_values(array_filter(
-        Route::getRoutes()->getByName($name)->gatherMiddleware(),
-        static fn (mixed $middleware): bool => is_string($middleware) && str_starts_with($middleware, 'throttle:'),
-    ));
+it('gives each mount its own request budget', function (): void {
+    // The limiters are named per endpoint and shared by the mounts; their counters are not.
+    foreach (range(1, 10) as $attempt) {
+        $this->post(route('laranail-auth.admin.login.store'), [])->assertStatus(302);
+    }
 
-    expect($throttle('laranail-auth.admin.login.store'))->not->toBe($throttle('laranail-auth.login.store'));
+    $this->post(route('laranail-auth.admin.login.store'), [])->assertTooManyRequests();
+    $this->post(route('laranail-auth.login.store'), [])->assertStatus(302);
 });
