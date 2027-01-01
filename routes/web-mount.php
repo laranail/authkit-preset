@@ -60,6 +60,18 @@ Route::prefix($prefix)
                 ->name('two-factor.challenge.verify');
         }
 
+        // AuthKit sends and checks codes for its own guard, so only that guard's mount offers them.
+        if (Features::enabled(Features::login()) && AuthKit::passwordlessEnabled() && $guard === config('laranail.authkit.guard', 'web')) {
+            Route::get('/login/code', [Auth\PasswordlessLoginController::class, 'create'])->name('login.code');
+            Route::post('/login/code', [Auth\PasswordlessLoginController::class, 'store'])
+                ->middleware(['throttle:laranail-authkit-passwordless', ValidateCaptcha::class])
+                ->name('login.code.send');
+            Route::get('/login/code/verify', [Auth\PasswordlessLoginController::class, 'show'])->name('login.code.verify');
+            Route::post('/login/code/verify', [Auth\PasswordlessLoginController::class, 'verify'])
+                ->middleware('throttle:laranail-authkit-passwordless')
+                ->name('login.code.check');
+        }
+
         // An additional mount registers nobody unless its `registration` option says so.
         if (Features::enabled(Features::registration()) && AuthPreset::mountAllowsRegistration($guard)) {
             Route::get('/register', [Auth\RegisterController::class, 'create'])->name('register');
@@ -153,6 +165,31 @@ if ($twoFactor) {
             Route::post('/user/two-factor/recovery-codes', [TwoFactorController::class, 'regenerateRecoveryCodes'])
                 ->middleware('throttle:laranail-authkit-preset-two-factor-recovery-codes')
                 ->name('user-two-factor.recovery-codes');
+        });
+}
+
+// The form for an onboarding step. It answers 404 until the application declares a step with fields.
+// Never behind AuthKit's onboarding middleware, which sends people here.
+Route::prefix($prefix)
+    ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class])
+    ->group(function (): void {
+        Route::get('/onboarding/{step}', [Auth\OnboardingController::class, 'show'])->name('onboarding.show');
+        Route::post('/onboarding/{step}', [Auth\OnboardingController::class, 'store'])
+            ->middleware('throttle:laranail-authkit-preset-password-update')
+            ->name('onboarding.store');
+    });
+
+if (Features::enabled(Features::accountLifecycle())) {
+    Route::prefix($prefix)
+        ->middleware([...AuthPreset::webMiddleware(), $auth, $active, RequireUnlockedSession::class, RequireTwoFactorEnrolment::class, AuthPreset::confirmMiddleware($guard)])
+        ->group(function (): void {
+            Route::get('/user/account', [Auth\AccountController::class, 'show'])->name('account.show');
+            Route::post('/user/account/export', [Auth\AccountController::class, 'export'])
+                ->middleware('throttle:laranail-authkit-preset-password-update')
+                ->name('account.export');
+            Route::delete('/user/account', [Auth\AccountController::class, 'destroy'])
+                ->middleware('throttle:laranail-authkit-preset-password-confirmation')
+                ->name('account.destroy');
         });
 }
 

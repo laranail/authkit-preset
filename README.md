@@ -87,6 +87,9 @@ The documentation lives in this repository under [`docs/`](docs/).
 - [Installation](docs/installation.md) — the repositories block, the installer, what it publishes
 - [Getting started](docs/getting-started.md) — the shortest path to a working auth UI
 - [Configuration](docs/configuration.md) — features, prefixes, guard, redirects, bot protection
+- [Forms without a page load](docs/ajax.md) — fetch submission, toasts, Alpine
+- [Onboarding and account data](docs/account-lifecycle.md) — sign-up questions, setup steps, export, closing
+- [Sign-in with an emailed code](docs/passwordless-sign-in.md): the web pages for passwordless sign-in
 - [Route configuration](docs/route-configuration.md) — package routes vs published routes
 - [Guards](docs/guards.md) — a second kind of user, its sessions and impersonation
 - [Guard examples](docs/recipes/guard-examples.md) — staff and customers, own host, verified email

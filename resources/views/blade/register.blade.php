@@ -94,6 +94,8 @@
             </div>
         @endif
 
+        <x-laranail-authkit-preset::signup-fields />
+
         @if (\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::captchaEnabled())
             <x-captcha size="flexible" />
             <x-laranail-authkit-preset::input-error :message="$errors->first('captcha')" />

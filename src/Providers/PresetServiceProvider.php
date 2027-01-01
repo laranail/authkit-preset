@@ -73,6 +73,10 @@ class PresetServiceProvider extends PackageServiceProvider
                 'laranail::authkit-preset-lang',
             )
             ->publish(
+                ['resources/dist' => public_path('vendor/laranail-authkit-preset')],
+                'laranail::authkit-preset-assets',
+            )
+            ->publish(
                 ['stubs/tests/Feature/AuthKit/AuthKitAcceptanceTest.php' => base_path('tests/Feature/AuthKit/AuthKitAcceptanceTest.php')],
                 'laranail::authkit-preset-tests',
             );
@@ -213,6 +217,12 @@ class PresetServiceProvider extends PackageServiceProvider
     public function packageBooted(): void
     {
         Support\SessionDefaults::apply($this->app->make(ConfigRepository::class));
+
+        // AuthKit sends an unfinished account to this mount's onboarding page, unless the
+        // application named another.
+        if (config(key: 'laranail.authkit.onboarding.path') === '/auth/onboarding/{step}') {
+            config()->set('laranail.authkit.onboarding.path', '/' . trim(Support\AuthPreset::webPrefix(), '/') . '/onboarding/{step}');
+        }
 
         $this->registerCommands();
         $this->registerComponents();

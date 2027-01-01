@@ -1,0 +1,8 @@
+[x-cloak] { display: none !important; }
+[data-authkit-toasts] { position: fixed; top: 1rem; right: 1rem; z-index: 2000; display: flex; flex-direction: column; gap: .5rem; width: min(22rem, calc(100vw - 2rem)); }
+.authkit-toast { display: flex; gap: .75rem; align-items: flex-start; padding: .75rem 1rem; border-radius: .5rem; background: #fff; color: #18181b; border: 1px solid #e4e4e7; border-left: 4px solid #16a34a; box-shadow: 0 8px 24px rgb(0 0 0 / .12); font: 500 .875rem/1.4 system-ui, sans-serif; }
+.authkit-toast[data-kind="error"] { border-left-color: #dc2626; }
+.authkit-toast button { margin-left: auto; background: none; border: 0; cursor: pointer; color: inherit; font-size: 1.1rem; line-height: 1; }
+.authkit-field-error { color: #dc2626; font-size: .8125rem; margin: .25rem 0 0; }
+form[aria-busy="true"] { cursor: progress; }
+@media (prefers-color-scheme: dark) { .authkit-toast { background: #18181b; color: #f4f4f5; border-color: #3f3f46; } }

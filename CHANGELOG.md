@@ -80,6 +80,13 @@ Published route files are copies: republish `web.php` and `web-mount.php` to get
 
 ### Added
 
+- Web pages for sign-in with an emailed or texted code, when AuthKit's passwordless sign-in is on. A
+  second factor is still asked for.
+- The application's sign-up questions on the register page, a form for each onboarding step, and,
+  with the `account-lifecycle` feature, a page to download account data or close the account.
+
+- Optional forms without a page load (`->ajax()` or `AUTHKIT_PRESET_AJAX`): fetch submission with
+  inline errors and toasts, on the same routes and checks. Off by default.
 - `GuardBuilder::requireVerifiedEmail()`.
 - `design()`, on a mount and on `PresetSetup`: take pages from a view namespace.
 - `captcha()`, `throttle()`, `branding()` and `template()` on a guard's mount.

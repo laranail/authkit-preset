@@ -150,6 +150,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Sending forms without a page load
+    |--------------------------------------------------------------------------
+    |
+    | Off by default. On, the pages send their forms with fetch, show errors beside the fields and
+    | report in toasts; the same routes, validation, throttles and CSRF check answer, and every form
+    | still works without JavaScript. Publish the assets with the
+    | `laranail::authkit-preset-assets` tag. Set `alpine` to false when your own bundle already
+    | loads Alpine on these pages.
+    |
+    */
+
+    'ajax' => [
+        'enabled' => (bool) env(key: 'AUTHKIT_PRESET_AJAX', default: false),
+        'alpine'  => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Sensitive route throttles
     |--------------------------------------------------------------------------
     |

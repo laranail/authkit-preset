@@ -11,6 +11,7 @@ keys are explained in [Configuration](configuration.md).
 | `AUTHKIT_PRESET_GUARD` |
 | `AUTHKIT_PRESET_ROUTE_NAME_PREFIX` |
 | `AUTHKIT_PRESET_WEB_PREFIX` |
+| `AUTHKIT_PRESET_AJAX` |
 | `AUTHKIT_PRESET_DOMAIN` |
 | `AUTHKIT_PRESET_REMEMBER_MINUTES` | unset (Laravel: 400 days) | How long "remember me" lasts. The installer writes `43200` (30 days). |
 | `AUTHKIT_PRESET_HOST_COOKIE` | `false` | Name the session cookie `__Host-…` where valid. The installer writes `true`. |

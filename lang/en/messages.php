@@ -178,4 +178,38 @@ return [
         'logout'   => 'Sign out',
     ],
 
+    'passwordless' => [
+        'offer'        => 'Email me a sign-in code',
+        'title'        => 'Sign in with a code',
+        'send'         => 'Send code',
+        'sent'         => 'If that account exists, a code is on its way.',
+        'code'         => 'Your code',
+        'submit'       => 'Sign in',
+        'again'        => 'Send another code',
+        'use_password' => 'Use a password instead',
+    ],
+    'onboarding' => [
+        'submit' => 'Continue',
+    ],
+
+    'account' => [
+        'title'        => 'Your account',
+        'export_title' => 'Your data',
+        'export_help'  => 'Download the data held about your account as a JSON file.',
+        'export'       => 'Download my data',
+        'close_title'  => 'Close account',
+        'close_help'   => 'This deletes your account and signs you out. It cannot be undone.',
+        'password'     => 'Your password',
+        'close'        => 'Close my account',
+        'closed'       => 'Your account is closed.',
+    ],
+
+    'ajax' => [
+        'failed'    => 'Something went wrong. Please try again.',
+        'throttled' => 'Too many attempts. Please wait a moment and try again.',
+        'expired'   => 'Your session expired. Reload the page and try again.',
+        'offline'   => 'Could not reach the server. Check your connection and try again.',
+        'dismiss'   => 'Dismiss',
+    ],
+
 ];

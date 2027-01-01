@@ -14,6 +14,7 @@ use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
+use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\AnswerAjaxWithJson;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\Authenticate;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\RedirectIfAuthenticated;
 
@@ -215,7 +216,13 @@ class AuthPreset
     public static function webMiddleware(): array
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        return config(key: 'laranail.authkit-preset.middleware.web', default: ['web']);
+        $middleware = config(key: 'laranail.authkit-preset.middleware.web', default: ['web']);
+
+        // Last, so the session it reads the form's errors from has started.
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return config(key: 'laranail.authkit-preset.ajax.enabled', default: false)
+            ? [...$middleware, AnswerAjaxWithJson::class]
+            : $middleware;
     }
 
     /**
