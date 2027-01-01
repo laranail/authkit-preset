@@ -8,6 +8,7 @@ use LogicException;
 use Illuminate\Routing\Route;
 use InvalidArgumentException;
 use Laravel\Passkeys\Passkey;
+use Illuminate\View\FileViewFinder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
@@ -573,6 +574,8 @@ class AuthPreset
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         $brand = (array) config(key: 'laranail.authkit-preset.branding', default: []);
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $brand = array_merge($brand, (array) config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.branding', default: []));
         $name = $brand['name'] ?? null;
         $url = static fn (mixed $value): ?string => is_string($value) && preg_match('~^(?:https://[^\s"\'<>]+|/(?!/)[^\s"\'<>]*)$~', $value) === 1 ? $value : null;
         $colour = static fn (mixed $value): ?string => is_string($value) && preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $value) === 1 ? $value : null;
@@ -631,6 +634,23 @@ class AuthPreset
         return $engine;
     }
 
+    /** Whether the current mount's guest forms carry a captcha. */
+    public static function captchaEnabled(): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $own = config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.captcha');
+
+        return is_bool($own) ? $own : Features::enabled(Features::botProtection());
+    }
+
+    /** Only a page the package renders can be given a view of its own. */
+    public static function assertPage(string $page): void
+    {
+        if (preg_match('/^[a-z0-9-]+$/', $page) !== 1 || ! is_file(__DIR__ . "/../../resources/views/blade/{$page}.blade.php")) {
+            throw new InvalidArgumentException("laranail/authkit-preset has no page [{$page}].");
+        }
+    }
+
     /**
      * The view name for one of this package's pages, on the configured stack.
      *
@@ -639,14 +659,48 @@ class AuthPreset
     public static function view(string $page): string
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
-        $own = config(key: 'laranail.authkit-preset.views.' . $page);
+        $own = config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.views.' . $page)
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            ?? config(key: 'laranail.authkit-preset.views.' . $page);
 
-        $view = is_string($own) && $own !== '' ? $own : match (self::stack()) {
+        $view = is_string($own) && $own !== '' ? $own : self::designed($page) ?? match (self::stack()) {
             FrontendStack::Blade => 'laranail/authkit-preset::blade.' . $page,
             default              => throw new LogicException('The configured laranail/authkit-preset stack is not installed.'),
         };
 
         return $view;
+    }
+
+    /** The view namespace the current mount's pages come from, or null for the package's own. */
+    public static function activeDesign(): ?string
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $design = config(key: 'laranail.authkit-preset.guards.' . self::guardForCurrentRoute() . '.design')
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            ?? config(key: 'laranail.authkit-preset.design');
+
+        return is_string($design) && $design !== '' ? $design : null;
+    }
+
+    /** The design's view for a page. A design need not draw every page. */
+    private static function designed(string $page): ?string
+    {
+        $design = self::activeDesign();
+
+        if ($design === null) {
+            return null;
+        }
+
+        // A misspelt name would otherwise show the default pages without a word.
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $finder = view()->getFinder();
+
+        if ($finder instanceof FileViewFinder && ! array_key_exists($design, $finder->getHints())) {
+            throw new LogicException("No view namespace [{$design}] is registered for the laranail/authkit-preset design.");
+        }
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return view()->exists("{$design}::{$page}") ? "{$design}::{$page}" : null;
     }
 
     private static function namedBroker(string $guard): ?string

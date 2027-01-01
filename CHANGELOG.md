@@ -10,6 +10,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `GuardBuilder::requireVerifiedEmail()`.
+- `design()`, on a mount and on `AuthPreset::configure()`: take pages from a view namespace.
+- `captcha()`, `throttle()`, `branding()` and `template()` on a guard's mount.
+- `login`, `register`, `password_email`, `password_reset`, `passkey`, `verification` and
+  `email_change` under `throttles`, in place of fixed `throttle:` figures. Each endpoint now has its
+  own counter: sign-in, registration and password reset no longer share one.
 - AuthKit's `requireTwoFactor()`, application-wide or on one guard, now covers the browser pages:
   an account without a factor is sent to enrol, and a session that never answered its factor is
   signed out. The `laranail-authkit-preset-two-factor` middleware does the same on your own pages.

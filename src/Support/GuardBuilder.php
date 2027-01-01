@@ -136,6 +136,66 @@ final class GuardBuilder
         return $this;
     }
 
+    /** A captcha on this mount's guest forms, whatever the bot-protection feature says for the others. */
+    public function captcha(bool $enabled = true): self
+    {
+        $this->mount['captcha'] = $enabled;
+
+        return $this;
+    }
+
+    /** This mount's own figures for one of the named limiters under `throttles`. */
+    public function throttle(string $name, int $maxAttempts, int $perIpMaxAttempts, int $decayMinutes = 1): self
+    {
+        if (! is_array($this->config->get('laranail.authkit-preset.throttles.' . $name))) {
+            $this->refuse(sprintf('has no throttle [%s]', $name));
+        }
+
+        $this->mount['throttles'][$name] = [
+            'max_attempts'        => $maxAttempts,
+            'per_ip_max_attempts' => $perIpMaxAttempts,
+            'decay_minutes'       => $decayMinutes,
+        ];
+
+        return $this;
+    }
+
+    /** What is left null keeps the application's branding. */
+    public function branding(
+        ?string $name = null,
+        ?string $logoUrl = null,
+        ?string $faviconUrl = null,
+        ?string $primaryColor = null,
+        ?string $hoverColor = null,
+    ): self {
+        $this->mount['branding'] = array_filter([
+            'name'          => $name,
+            'logo_url'      => $logoUrl,
+            'favicon_url'   => $faviconUrl,
+            'primary_color' => $primaryColor,
+            'hover_color'   => $hoverColor,
+        ], static fn (?string $value): bool => $value !== null);
+
+        return $this;
+    }
+
+    /** Take this mount's pages from a registered view namespace, page by page. */
+    public function design(string $namespace): self
+    {
+        $this->mount['design'] = $namespace;
+
+        return $this;
+    }
+
+    /** Render one of this mount's pages from the application's own view. */
+    public function template(string $page, string $view): self
+    {
+        AuthPreset::assertPage($page);
+        $this->mount['views'][$page] = $view;
+
+        return $this;
+    }
+
     public function registration(bool $open = true): self
     {
         $this->mount['registration'] = $open;

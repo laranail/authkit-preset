@@ -197,6 +197,16 @@ class PresetServiceProvider extends PackageServiceProvider
         if (Features::enabled(Features::botProtection())) {
             config()->set('laranail.authkit.turnstile.enabled', false);
         }
+        // A mount asking for a captcha of its own would answer the same widget twice.
+        $mountCaptcha = array_filter((array) config('laranail.authkit-preset.guards', []), static fn (mixed $mount): bool => is_array($mount) && ($mount['captcha'] ?? false) === true);
+
+        if ($mountCaptcha !== [] && config('laranail.authkit.turnstile.enabled')) {
+            throw new LogicException(sprintf(
+                'laranail/authkit-preset: the [%s] mount uses captcha() while AuthKit\'s Turnstile is on; turn one off, or enable the bot-protection feature.',
+                (string) array_key_first($mountCaptcha),
+            ));
+        }
+
         config()->set('laranail.captcha.provider', config('laranail.authkit-preset.bot_protection.provider', 'turnstile'));
     }
 
@@ -361,7 +371,7 @@ class PresetServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Named limiters for the preset's authenticated credential checks.
+     * Named limiters for the preset's pages.
      *
      * A bare `throttle:n,m` shares one counter across every route in the same request signature:
      * authenticated routes all count against the account and guest routes all count against the
@@ -382,6 +392,13 @@ class PresetServiceProvider extends PackageServiceProvider
             'two-factor-disable'        => ['two_factor_disable', 5, 10, 1],
             'two-factor-recovery-codes' => ['two_factor_recovery_codes', 5, 10, 1],
             'two-factor-challenge'      => ['two_factor_challenge', 5, 5, 1],
+            'login'                     => ['login', 10, 10, 1],
+            'register'                  => ['register', 10, 10, 1],
+            'password-email'            => ['password_email', 10, 10, 1],
+            'password-reset'            => ['password_reset', 10, 10, 1],
+            'passkey'                   => ['passkey', 10, 10, 1],
+            'verification'              => ['verification', 6, 12, 1],
+            'email-change'              => ['email_change', 6, 12, 1],
         ] as $name => [$endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes]) {
             $limiter->for(
                 'laranail-authkit-preset-' . $name,
@@ -397,6 +414,11 @@ class PresetServiceProvider extends PackageServiceProvider
             $config = $this->app->make(ConfigRepository::class);
             $budget = $config->get('laranail.authkit-preset.throttles.' . $endpoint, []);
             $budget = is_array($budget) ? $budget : [];
+            // A mount may set its own figures, and its counters stay apart from the other mounts'.
+            $guard = Support\AuthPreset::guardForCurrentRoute();
+            $own = $config->get('laranail.authkit-preset.guards.' . $guard . '.throttles.' . $endpoint);
+            $budget = is_array($own) ? array_merge($budget, $own) : $budget;
+            $scope = $guard === Support\AuthPreset::guard() ? '' : $guard . ':';
 
             $userAttempts = max(1, (int) ($budget['max_attempts'] ?? $maxAttempts));
             $ipAttempts = max(1, (int) ($budget['per_ip_max_attempts'] ?? $perIpMaxAttempts));
@@ -404,14 +426,14 @@ class PresetServiceProvider extends PackageServiceProvider
 
             $limits = [
                 Limit::perMinutes($minutes, $ipAttempts)
-                    ->by('authkit-preset:' . $endpoint . ':ip:' . ($request->ip() ?? 'unknown')),
+                    ->by('authkit-preset:' . $endpoint . ':ip:' . $scope . ($request->ip() ?? 'unknown')),
             ];
 
             $user = $request->user();
 
             if ($user instanceof Authenticatable) {
                 $limits[] = Limit::perMinutes($minutes, $userAttempts)
-                    ->by('authkit-preset:' . $endpoint . ':user:' . Support\AuthPreset::guardForCurrentRoute() . ':' . (string) $user->getAuthIdentifier());
+                    ->by('authkit-preset:' . $endpoint . ':user:' . $guard . ':' . (string) $user->getAuthIdentifier());
             }
 
             return $limits;

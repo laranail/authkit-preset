@@ -104,7 +104,7 @@
             @endif
         </div>
 
-        @if (\Simtabi\Laranail\AuthKit\Preset\Features::enabled(\Simtabi\Laranail\AuthKit\Preset\Features::botProtection()))
+        @if (\Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset::captchaEnabled())
             <x-captcha size="flexible"  />
             <x-laranail-authkit-preset::input-error :message="$errors->first('captcha')" />
         @endif

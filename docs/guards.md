@@ -215,6 +215,39 @@ banner; add `<x-laranail-impersonator::banner />` to your own layouts.
 
 ---
 
+## Per-guard settings
+
+Security policy goes on AuthKit's guard, because the API obeys it too. Page settings go on the mount:
+
+```php
+AuthKit::configure()
+    ->registerGuard('staff', fn (GuardSetup $staff) => $staff
+        ->model(Staff::class)
+        ->requireTwoFactor()
+        ->sessionTimeouts(idleMinutes: 15, absoluteMinutes: 480)
+        ->lockout(maxAttempts: 5, minutes: 30)
+        ->maxSessions(2)
+        ->mount(fn (GuardBuilder $pages) => $pages
+            ->captcha()
+            ->throttle('login', maxAttempts: 5, perIpMaxAttempts: 5)
+            ->branding(name: 'Back office', primaryColor: '#111827')
+            ->template('login', 'staff.sign-in')));
+```
+
+- `captcha()` asks on this mount's guest forms even when the `bot-protection` feature is off;
+  `captcha(false)` leaves it off this mount when the feature is on. It is refused while AuthKit's own
+  Turnstile is on, which would ask twice.
+- `throttle()` takes any name under `throttles` in `config/laranail/authkit-preset.php`:
+  `login`, `register`, `password_email`, `password_reset`, `passkey`, `verification`,
+  `email_change`, `password_confirmation`, `password_update` and the `two_factor_*` ones. The
+  sign-in pages have no account to count, so `perIpMaxAttempts` decides there. Each mount counts on
+  its own.
+- `design()` takes the pages from a registered view namespace, for every mount
+  (`AuthPreset::configure()->design(...)`) or for one. A page the namespace lacks keeps this
+  package's, and a page named with `template()` wins over it. A name nobody registered is an error.
+- `branding()` replaces only what it is given; `template()` takes the page names
+  `PresetSetup::template()` does.
+
 ## Requiring two-factor
 
 `requireTwoFactor()` on AuthKit's chain, or inside one `registerGuard()`, covers this package's

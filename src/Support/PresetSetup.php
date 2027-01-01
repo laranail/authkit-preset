@@ -77,12 +77,16 @@ final class PresetSetup
         ]);
     }
 
+    /** Take every mount's pages from a registered view namespace, page by page. */
+    public function design(string $namespace): self
+    {
+        return $this->set('design', $namespace);
+    }
+
     /** Render one page, `login` say, from the application's own view. */
     public function template(string $page, string $view): self
     {
-        if (preg_match('/^[a-z0-9-]+$/', $page) !== 1 || ! is_file(__DIR__ . "/../../resources/views/blade/{$page}.blade.php")) {
-            throw new InvalidArgumentException("laranail/authkit-preset has no page [{$page}].");
-        }
+        AuthPreset::assertPage($page);
 
         return $this->set('views.' . $page, $view);
     }
