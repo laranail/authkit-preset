@@ -10,6 +10,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `GuardBuilder::requireVerifiedEmail()`.
+- `prefix()` nests a guard's pages under its name when they would take the primary guard's, and
+  `underGuard:` forces or forbids that.
+- Needs `laranail/authkit` `^0.7.0-rc.4`, for `registerGuard()` and `gates()`.
 - Guard examples in `docs/recipes/guard-examples.md`, with a test.
 - The devices page signs out all other browsers, or everywhere including this one.
 - `preset()` on AuthKit's fluent chain: features, paths, branding, redirects, code fields, throttles
@@ -20,6 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Two mounts on the same host and prefix are now refused even when no mount has a host. Before, the
   later one silently took the other's sign-in pages.
+- A password confirmation recorded outside the mounts no longer counts on an additional guard's
+  pages, which ask for it again.
 - A guard registered from `boot()` is refused. It was defined with no pages, without a word.
 - `GuardBuilder::middleware()` refuses `auth`, `verified` and `password.confirm`, which put the
   sign-in pages behind sign-in. Use `requireVerifiedEmail()` for verification.

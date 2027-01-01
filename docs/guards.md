@@ -20,8 +20,7 @@ AuthPreset::addGuard('admin')
 
 ## Several guards in one chain
 
-Declare them all on AuthKit's chain, one `registerGuard()` each (AuthKit's next release; earlier
-ones call it `registersImplementation()`):
+Declare them all on AuthKit's chain, one `registerGuard()` each:
 
 ```php
 AuthKit::configure()
@@ -157,8 +156,7 @@ public function register(): void
 }
 ```
 
-The roles, as abilities, on the staff guard (AuthKit's next release; before it, `Gate::define()` each
-one in `boot()`):
+The roles, as abilities, on the staff guard:
 
 ```php
 ->registerGuard('staff', fn (GuardSetup $staff) => $staff

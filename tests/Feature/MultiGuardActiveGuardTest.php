@@ -291,7 +291,9 @@ it('registers passkeys for the admin mount user and scopes management to that po
 
     $confirmed = [
         'login_admin_' . sha1(SessionGuard::class) => $admin->getAuthIdentifier(),
-        'auth.password_confirmed_at'               => time(),
+        'auth.password_confirmed_at'               => $at = time(),
+        // Stamped, as the admin mount's own confirmation page leaves it.
+        'laranail-authkit-preset.password_confirmation' => ['guard' => 'admin', 'id' => (string) $admin->getKey(), 'at' => $at],
     ];
 
     $this->withSession($confirmed)

@@ -18,8 +18,8 @@ use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
  * mount. Each confirmation made on a mounted route is stamped with its guard and account, and a
  * mounted route ignores one stamped for anybody else.
  *
- * A confirmation with no stamp, recorded by a route outside the mounts, is left as Laravel treats
- * it. An application with a single mount is not affected at all.
+ * A confirmation with no stamp, recorded by a route outside the mounts, counts on the primary mount
+ * only. An application with a single mount is not affected at all.
  */
 final readonly class ScopePasswordConfirmation
 {
@@ -60,7 +60,9 @@ final readonly class ScopePasswordConfirmation
         $stamp = $request->session()->get(self::STAMP);
 
         if (! is_array($stamp) || ($stamp['at'] ?? null) !== $request->session()->get(self::CONFIRMED_AT)) {
-            return true;
+            // Confirmed outside the mounts: nobody can say for which guard, so only the primary,
+            // whose pages Laravel's own confirmation already serves, accepts it.
+            return $guard === AuthPreset::guard();
         }
 
         return ($stamp['guard'] ?? null) === $guard && ($stamp['id'] ?? null) === $id;

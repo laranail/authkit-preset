@@ -2,9 +2,6 @@
 
 One guard per kind of account, each declared once from a service provider's `register()`.
 
-`registerGuard()` and `gates()` are in AuthKit's next release. On `0.7.0-rc.3` use
-`registersImplementation()`, and define the abilities with `Gate::define()` in `boot()`.
-
 ## Customers and company staff
 
 Customers keep the `web` guard. Everyone who works for the company signs in on `staff`, and owner,
@@ -36,6 +33,20 @@ public function register(): void
 
 Staff sign in at `/staff/auth/login`, customers at `/auth/login`. The gates pass for a `Staff`
 account with a listed role and for nobody else.
+
+## Where a guard's pages sit
+
+`prefix()` takes the path in full or short. A guard without a host of its own cannot share the
+primary guard's `/auth`, so its name goes in front:
+
+| Call, on the `staff` guard | Pages under |
+|---|---|
+| `prefix('staff/auth')` | `/staff/auth` |
+| `prefix('auth')` | `/staff/auth` |
+| `prefix('backoffice')` | `/backoffice` |
+| `prefix('backoffice', underGuard: true)` | `/staff/backoffice` |
+| `domain('staff.example.com')->prefix('auth')` | `staff.example.com/auth` |
+| `prefix('auth', underGuard: false)` | refused: it would take the primary guard's pages |
 
 ## A second guard on its own host
 

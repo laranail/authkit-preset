@@ -39,6 +39,8 @@ final class GuardBuilder
 
     private bool $sharedSession = false;
 
+    private ?bool $underGuard = null;
+
     public function __construct(
         private readonly string $name,
         private readonly Config $config,
@@ -67,9 +69,17 @@ final class GuardBuilder
         return $this;
     }
 
-    public function prefix(string $prefix): self
+    /**
+     * Where the guard's pages sit. The guard's name goes in front when asked, and on its own when a
+     * mount without a host of its own would otherwise land on the primary guard's pages:
+     * `prefix('auth')` for `staff` is `staff/auth`.
+     *
+     * @param ?bool $underGuard true always nests under the guard's name, false never does
+     */
+    public function prefix(string $prefix, ?bool $underGuard = null): self
     {
         $this->mount['prefix'] = $prefix;
+        $this->underGuard = $underGuard;
 
         return $this;
     }
@@ -190,6 +200,8 @@ final class GuardBuilder
             $this->refuse(sprintf('requires a verified email, which [%s] cannot give; implement MustVerifyEmail', $model));
         }
 
+        $this->nestPrefix();
+
         $guard = ['driver' => 'session', 'provider' => $provider];
         $existing = $this->config->get('auth.guards.' . $this->name);
 
@@ -231,6 +243,24 @@ final class GuardBuilder
         $this->config->set('auth.providers.' . $provider, ['driver' => 'eloquent', 'model' => $model]);
         $this->config->set('auth.passwords.' . $provider, ['provider' => $provider, 'table' => $table, 'expire' => 60, 'throttle' => 60]);
         $this->config->set('laranail.authkit-preset.guards.' . $this->name, [...$this->withSessionPaths(), 'passwords' => $provider]);
+    }
+
+    /** Settled here, so the domain counts however late in the chain it was given. */
+    private function nestPrefix(): void
+    {
+        $prefix = $this->mount['prefix'] ?? null;
+
+        if (! is_string($prefix) || $this->underGuard === false) {
+            return;
+        }
+
+        $prefix = trim($prefix, '/');
+        $takesPrimary = ($this->mount['domain'] ?? null) === $this->config->get('laranail.authkit-preset.domain')
+            && $prefix === trim(AuthPreset::webPrefix(), '/');
+
+        if (($this->underGuard === true || $takesPrimary) && $prefix !== $this->name && ! str_starts_with($prefix, $this->name . '/')) {
+            $this->mount['prefix'] = rtrim($this->name . '/' . $prefix, '/');
+        }
     }
 
     /**

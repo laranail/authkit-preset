@@ -94,7 +94,7 @@ class PresetServiceProvider extends PackageServiceProvider
             return $this;
         });
 
-        // `->mount(...)` inside AuthKit's registersImplementation(): the same GuardBuilder as
+        // `->mount(...)` inside AuthKit's registerGuard(): the same GuardBuilder as
         // AuthPreset::addGuard(), filled with what that call already said about the guard.
         GuardSetup::macro('mount', function (Closure $mount): GuardSetup {
             /** @var GuardSetup $this */

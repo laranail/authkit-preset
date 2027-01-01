@@ -30,7 +30,12 @@ it('keeps published forms mail links and redirects on the current guard without 
     $admin = User::factory()->create();
     $primaryName = 'laranail-auth.user-profile-information.';
     $adminName = 'laranail-auth.admin.user-profile-information.';
-    $this->withSession(['auth.password_confirmed_at' => time()])->actingAs($primary, 'web')->actingAs($admin, 'admin');
+    // Each mount accepts only its own confirmation, stamped as its confirmation page leaves it.
+    $confirmedFor = fn (string $guard, User $user): array => [
+        'auth.password_confirmed_at'                    => $at = time(),
+        'laranail-authkit-preset.password_confirmation' => ['guard' => $guard, 'id' => (string) $user->getKey(), 'at' => $at],
+    ];
+    $this->withSession($confirmedFor('admin', $admin))->actingAs($primary, 'web')->actingAs($admin, 'admin');
     $form = $this->presetForm($this->get(route($adminName . 'edit'))->assertOk()->getContent(), 'email');
     expect($form['action'])->toBe(route($adminName . 'update'));
     $this->{$form['method']}($form['action'], [...$form['fields'], 'email' => 'admin-new@example.test'])->assertRedirect()->assertSessionHasNoErrors();
@@ -40,12 +45,12 @@ it('keeps published forms mail links and redirects on the current guard without 
     $this->get(route($adminName . 'edit'))->assertSee(route('laranail-auth.admin.user-email-change.resend'))->assertSee(route('laranail-auth.admin.user-email-change.destroy'));
 
     // Resolve another request in this application. The prior guard's URL must not leak into it.
-    $this->actingAs($primary, 'web')->put(route($primaryName . 'update'), ['name' => $primary->name, 'email' => 'primary-new@example.test'])->assertRedirect()->assertSessionHasNoErrors();
+    $this->withSession($confirmedFor('web', $primary))->actingAs($primary, 'web')->put(route($primaryName . 'update'), ['name' => $primary->name, 'email' => 'primary-new@example.test'])->assertRedirect()->assertSessionHasNoErrors();
     expect(Notification::sent(new AnonymousNotifiable, VerifyEmailChange::class)->last()->url)
         ->toStartWith(route('laranail-auth.user-email-change.verify') . '?token=')
         ->and(config('laranail.authkit.email_change.verification_url'))->toBeNull();
 
-    $this->actingAs($admin, 'admin');
+    $this->withSession($confirmedFor('admin', $admin))->actingAs($admin, 'admin');
     $form = $this->presetForm($this->get($adminUrl)->assertOk()->getContent(), 'token');
     expect($form['action'])->toBe(route('laranail-auth.admin.user-email-change.confirm'));
     $this->{$form['method']}($form['action'], $form['fields'])->assertRedirect(route($adminName . 'edit'))->assertSessionHasNoErrors();

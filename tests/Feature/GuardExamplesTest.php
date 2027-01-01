@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Gate;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Simtabi\Laranail\AuthKit\Support\GuardSetup;
-use Simtabi\Laranail\AuthKit\Support\AuthKitBuilder;
 use Simtabi\Laranail\AuthKit\Preset\Support\GuardBuilder;
 
 /** The declarations of docs/recipes/guard-examples.md, run together. */
@@ -45,10 +44,6 @@ trait GuardExamplesEnvironment
         $app['config']->set('auth.providers.users.model', User::class);
         $app['config']->set('fortify.features', [...$app['config']->get('fortify.features', []), Features::emailVerification()]);
 
-        if (! method_exists(AuthKitBuilder::class, 'registerGuard')) {
-            return;
-        }
-
         AuthKit::configure()
             ->registerGuard('web', static fn (GuardSetup $customers) => $customers->primary())
             ->registerGuard('staff', static fn (GuardSetup $staff) => $staff
@@ -66,12 +61,6 @@ trait GuardExamplesEnvironment
 }
 
 uses(GuardExamplesEnvironment::class);
-
-beforeEach(function (): void {
-    if (! method_exists(AuthKitBuilder::class, 'registerGuard')) {
-        $this->markTestSkipped('Needs the AuthKit release with registerGuard() and gates().');
-    }
-});
 
 it('mounts each guard where the examples say', function (): void {
     expect(route('laranail-auth.staff.login', absolute: false))->toBe('/staff/auth/login')
