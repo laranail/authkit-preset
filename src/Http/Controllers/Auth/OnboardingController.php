@@ -27,6 +27,8 @@ class OnboardingController
         $current = $this->step($step);
         $user = $request->user();
 
+        abort_if($user === null, 403);
+
         // Only the step's declared fields reach its save(); anything else posted is dropped.
         $data = $request->validate(array_map(static fn (SignupField $field): array => $field->rules, $current->fields()));
 

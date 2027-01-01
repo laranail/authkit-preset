@@ -8,6 +8,8 @@ use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Contracts\Auth\Factory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Simtabi\Laranail\AuthKit\Support\AccountData;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Simtabi\Laranail\AuthKit\Preset\Support\AuthPreset;
@@ -23,7 +25,7 @@ class AccountController
 
     public function export(Request $request, AccountData $data): StreamedResponse
     {
-        $account = $data->for($request->user());
+        $account = $data->for($this->user($request));
 
         return response()->streamDownload(
             static function () use ($account): void {
@@ -38,7 +40,7 @@ class AccountController
     {
         $request->validate(['password' => ['required', 'string']]);
 
-        $delete->execute($request->user(), $request->string('password')->toString());
+        $delete->execute($this->user($request), $request->string('password')->toString());
 
         // Not logout(): that saves a new remember token, which would write the deleted row back.
         $auth->guard(AuthPreset::guardForCurrentRoute())->logoutCurrentDevice();
@@ -47,5 +49,14 @@ class AccountController
 
         return redirect()->route(AuthPreset::routeNameForCurrentRoute('login'))
             ->with('status', __('laranail/authkit-preset::messages.account.closed'));
+    }
+
+    private function user(Request $request): Model&Authenticatable
+    {
+        $user = $request->user();
+
+        abort_unless($user instanceof Model && $user instanceof Authenticatable, 403);
+
+        return $user;
     }
 }
