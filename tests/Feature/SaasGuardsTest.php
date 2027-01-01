@@ -9,8 +9,8 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Simtabi\Laranail\AuthKit\Support\AuthKit;
 use Simtabi\Laranail\AuthKit\Support\GuardSetup;
-use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 use Simtabi\Laranail\AuthKit\Preset\Support\GuardBuilder;
+use Simtabi\Laranail\Package\Tools\Testing\TestCredentials;
 
 /** The guide's SaaS example: customers on `web`, everyone who works for the company on `staff`. */
 enum SaasStaffRole: string
