@@ -243,7 +243,7 @@ AuthKit::configure()
   sign-in pages have no account to count, so `perIpMaxAttempts` decides there. Each mount counts on
   its own.
 - `design()` takes the pages from a registered view namespace, for every mount
-  (`AuthPreset::configure()->design(...)`) or for one. A page the namespace lacks keeps this
+  (`AuthKit::configure()->preset(fn (PresetSetup $preset) => $preset->design(...))`) or for one. A page the namespace lacks keeps this
   package's, and a page named with `template()` wins over it. A name nobody registered is an error.
 - `branding()` replaces only what it is given; `template()` takes the page names
   `PresetSetup::template()` does.

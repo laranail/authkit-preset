@@ -10,7 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `GuardBuilder::requireVerifiedEmail()`.
-- `design()`, on a mount and on `AuthPreset::configure()`: take pages from a view namespace.
+- `design()`, on a mount and on `PresetSetup`: take pages from a view namespace.
 - `captcha()`, `throttle()`, `branding()` and `template()` on a guard's mount.
 - `login`, `register`, `password_email`, `password_reset`, `passkey`, `verification` and
   `email_change` under `throttles`, in place of fixed `throttle:` figures. Each endpoint now has its
