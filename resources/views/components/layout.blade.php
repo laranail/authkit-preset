@@ -47,5 +47,6 @@
         </div>
     </div>
 </main>
+<x-laranail-authkit-preset::ajax />
 </body>
 </html>

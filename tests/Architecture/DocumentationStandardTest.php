@@ -22,7 +22,7 @@ function presetDocPages(): array
     // Exact counts, not merely "not empty": a glob that stops matching would let every assertion
     // below pass having inspected nothing, and a page added without its README link or footer
     // should be a deliberate edit to these numbers. Recipes are the only subdirectory.
-    expect($pages)->toHaveCount(28)
+    expect($pages)->toHaveCount(29)
         ->and($recipes)->toHaveCount(1)
         ->and(glob($docs . '/*/*.md'))->toBe($recipes);
 
@@ -95,7 +95,7 @@ it('documents every environment variable the config reads, and reads every one i
     $documented = array_values(array_unique($documented));
 
     // Non-vacuity, as a count: a regex that stopped matching would empty both differences and pass.
-    expect($inConfig)->toHaveCount(20);
+    expect($inConfig)->toHaveCount(21);
 
     expect(array_values(array_diff($inConfig, $documented)))->toBe([], 'read by config, undocumented');
 
@@ -114,7 +114,7 @@ it('documents only publish tags the provider registers, and every one it registe
         ServiceProvider::publishableGroups(),
         fn (string $tag): bool => str_starts_with($tag, 'laranail::authkit-preset-'),
     ));
-    expect($registered)->toHaveCount(5);
+    expect($registered)->toHaveCount(6);
 
     $documented = [];
     foreach ([...presetDocPages(), $root . '/README.md'] as $page) {

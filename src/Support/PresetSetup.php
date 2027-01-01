@@ -110,6 +110,12 @@ final class PresetSetup
         return $this->set('bot_protection.provider', $provider);
     }
 
+    /** Send the forms with fetch and report in toasts. `alpine: false` when your bundle loads Alpine. */
+    public function ajax(bool $enabled = true, bool $alpine = true): self
+    {
+        return $this->set('ajax.enabled', $enabled)->set('ajax.alpine', $alpine);
+    }
+
     public function tailwindCdn(bool $use = true): self
     {
         return $this->set('tailwind_cdn', $use);

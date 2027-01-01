@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Optional forms without a page load (`->ajax()` or `AUTHKIT_PRESET_AJAX`): fetch submission with
+  inline errors and toasts, on the same routes and checks. Off by default.
+
 ## [0.8.0] - 2027-01-05
 
 ### Security

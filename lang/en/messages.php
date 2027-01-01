@@ -178,4 +178,12 @@ return [
         'logout'   => 'Sign out',
     ],
 
+    'ajax' => [
+        'failed'    => 'Something went wrong. Please try again.',
+        'throttled' => 'Too many attempts. Please wait a moment and try again.',
+        'expired'   => 'Your session expired. Reload the page and try again.',
+        'offline'   => 'Could not reach the server. Check your connection and try again.',
+        'dismiss'   => 'Dismiss',
+    ],
+
 ];
