@@ -204,6 +204,28 @@ return [
         'closed'       => 'Your account is closed.',
     ],
 
+    'account_area' => [
+        'link'            => 'Account',
+        'nav'             => 'Account sections',
+        'profile'         => 'Profile',
+        'email'           => 'Email',
+        'password'        => 'Password',
+        'security'        => 'Security',
+        'data'            => 'Data',
+        'name'            => 'Name',
+        'first_name'      => 'First name',
+        'last_name'       => 'Last name',
+        'username'        => 'Username',
+        'username_none'   => 'No username yet.',
+        'username_change' => 'Change username',
+        'username_saved'  => 'Your username has been saved.',
+        'email_current'   => 'Your address is :email.',
+        'email_new'       => 'New email address',
+        'two_factor'      => 'Two-factor authentication',
+        'passkeys'        => 'Passkeys',
+        'sessions'        => 'Signed-in devices',
+    ],
+
     'ajax' => [
         'failed'    => 'Something went wrong. Please try again.',
         'throttled' => 'Too many attempts. Please wait a moment and try again.',

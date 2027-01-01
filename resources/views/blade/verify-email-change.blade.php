@@ -14,7 +14,7 @@
             @else
                 <p role="alert">{{ __('laranail/authkit-preset::messages.email_change.invalid') }}</p>
             @endif
-            <a class="text-sm font-semibold text-indigo-600" href="{{ route(AuthPreset::routeNameForCurrentRoute('user-profile-information.edit')) }}">{{ __('laranail/authkit-preset::messages.email_change.back') }}</a>
+            <a class="text-sm font-semibold text-indigo-600" href="{{ route(AuthPreset::accountRouteOr('account-area.email', 'user-profile-information.edit')) }}">{{ __('laranail/authkit-preset::messages.email_change.back') }}</a>
         </div>
     </div>
 </x-laranail-authkit-preset::dashboard-layout>

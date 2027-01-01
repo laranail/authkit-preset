@@ -59,8 +59,9 @@ class PresetServiceProvider extends PackageServiceProvider
             )
             ->publish(
                 [
-                    'routes/web.php'       => base_path('routes/laranail-authkit-preset-web.php'),
-                    'routes/web-mount.php' => base_path('routes/laranail-authkit-preset-web-mount.php'),
+                    'routes/web.php'         => base_path('routes/laranail-authkit-preset-web.php'),
+                    'routes/web-mount.php'   => base_path('routes/laranail-authkit-preset-web-mount.php'),
+                    'routes/web-account.php' => base_path('routes/laranail-authkit-preset-web-account.php'),
                 ],
                 'laranail::authkit-preset-routes',
             )
@@ -409,6 +410,7 @@ class PresetServiceProvider extends PackageServiceProvider
             'passkey'                   => ['passkey', 10, 10, 1],
             'verification'              => ['verification', 6, 12, 1],
             'email-change'              => ['email_change', 6, 12, 1],
+            'profile-update'            => ['profile_update', 10, 20, 1],
         ] as $name => [$endpoint, $maxAttempts, $perIpMaxAttempts, $decayMinutes]) {
             $limiter->for(
                 'laranail-authkit-preset-' . $name,
