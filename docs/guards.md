@@ -14,9 +14,39 @@ AuthPreset::addGuard('admin')
     ->model(Admin::class)          // the model names the user table
     ->prefix('admin/auth')
     ->dashboard('/admin')
-    ->middleware(['verified'])
+    ->requireVerifiedEmail()       // Admin must implement MustVerifyEmail
     ->register();
 ```
+
+## Several guards in one chain
+
+`registerGuard()->for()` takes the same builder and registers each guard as its closure returns:
+
+```php
+AuthPreset::registerGuard()
+    ->for('admin', fn (GuardBuilder $admin) => $admin->model(Admin::class)->prefix('admin/auth')->dashboard('/admin'))
+    ->for('staff', fn (GuardBuilder $staff) => $staff->model(Staff::class)->domain('staff.example.com')->prefix('auth'));
+```
+
+## Paths, and the `web` middleware group
+
+Each guard's pages sit under its `prefix()`, `<guard>/auth` unless set. A guard can answer at a bare
+`/auth` only on a `domain()` of its own, because the primary guard is already there. Two mounts on one
+host and prefix are refused at boot.
+
+Every mount runs through the `web` middleware group, which carries sessions and CSRF protection.
+That is the group, not the `web` guard: no guard needs the `web` guard to exist beside it.
+
+## Middleware and verified addresses
+
+`middleware()` covers every route of the mount, sign-in included, so `auth`, `verified` and
+`password.confirm` are refused there. The account pages already require a signed-in user and, where
+it matters, a confirmed password. `requireVerifiedEmail()` adds `verified` to the mount's dashboard
+and account pages, and sends an unverified user to that mount's own notice. Your own pages, such as
+`/admin`, still need their own `auth:admin` and `verified` middleware.
+
+Roles and abilities are declared with AuthKit's `gates()` on the guard, described in AuthKit's
+extending guide.
 
 `register()` writes `auth.guards.admin`, `auth.providers.admins`, `auth.passwords.admins` and
 `laranail.authkit-preset.guards.admin`. Create the reset table in a migration of your own; it is
@@ -37,6 +67,7 @@ It refuses the primary guard, and a model, provider or reset table another guard
 | `provider()`, `resetTable()` | provider and broker names, token table |
 | `prefix()`, `routeName()`, `domain()` | where the mount answers |
 | `middleware()` | middleware for this mount's routes only |
+| `requireVerifiedEmail()` | the dashboard and account pages need a verified address |
 | `dashboard()` | where the guard lands after signing in |
 | `registration()`, `rememberFor()` | open sign-up, "remember me" minutes |
 | `sessionPaths()`, `sharedSession()` | the session, below |

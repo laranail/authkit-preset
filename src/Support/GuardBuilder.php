@@ -7,6 +7,7 @@ namespace Simtabi\Laranail\AuthKit\Preset\Support;
 use InvalidArgumentException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Config\Repository as Config;
 
 /**
@@ -85,9 +86,23 @@ final class GuardBuilder
         return $this;
     }
 
-    /** @param list<string> $middleware added to this mount's routes only */
+    /**
+     * Added to every route of this mount, the sign-in pages included. Middleware that needs a
+     * signed-in user is refused: it would lock those pages.
+     *
+     * @param list<string> $middleware
+     */
     public function middleware(array $middleware): self
     {
+        foreach ($middleware as $entry) {
+            if (in_array(explode(':', $entry)[0], ['auth', 'verified', 'password.confirm'], true)) {
+                $this->refuse(sprintf(
+                    'cannot use [%s] on the whole mount, because its sign-in pages would need a signed-in user; the account pages already require one, and requireVerifiedEmail() covers verification',
+                    $entry,
+                ));
+            }
+        }
+
         $this->mount['middleware'] = $middleware;
 
         return $this;
@@ -97,6 +112,14 @@ final class GuardBuilder
     public function dashboard(string $url): self
     {
         $this->mount['redirects'] = ['after_login' => $url, 'after_registration' => $url];
+
+        return $this;
+    }
+
+    /** This mount's dashboard and account pages need a verified email address. */
+    public function requireVerifiedEmail(): self
+    {
+        $this->mount['verified_email'] = true;
 
         return $this;
     }
@@ -158,6 +181,11 @@ final class GuardBuilder
 
         if ($model === null || ! is_subclass_of($model, Model::class) || ! is_subclass_of($model, Authenticatable::class)) {
             $this->refuse('needs model(): an Eloquent model that can sign in');
+        }
+
+        // Laravel's `verified` lets a model without the contract through, so ask for it here.
+        if (($this->mount['verified_email'] ?? false) && ! is_subclass_of($model, MustVerifyEmail::class)) {
+            $this->refuse(sprintf('requires a verified email, which [%s] cannot give; implement MustVerifyEmail', $model));
         }
 
         $guard = ['driver' => 'session', 'provider' => $provider];

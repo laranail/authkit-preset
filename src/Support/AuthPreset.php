@@ -321,6 +321,12 @@ class AuthPreset
         return $mounts;
     }
 
+    /** Declare several kinds of user in one chain; see GuardRegistrar. */
+    public static function registerGuard(): GuardRegistrar
+    {
+        return new GuardRegistrar;
+    }
+
     /** Declare a second kind of user; see GuardBuilder. */
     public static function addGuard(string $name): GuardBuilder
     {
@@ -367,15 +373,10 @@ class AuthPreset
 
     /**
      * Two mounts on one host and prefix register the same URLs, and the later one silently loses
-     * or takes them. Only checked once a host is configured, so existing path-only setups boot as
-     * they did.
+     * or takes them: one population's sign-in page would answer for another's.
      */
     public static function assertDistinctMounts(): void
     {
-        if (self::mountDomains() === []) {
-            return;
-        }
-
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         $mainHost = strtolower((string) parse_url((string) config(key: 'app.url'), PHP_URL_HOST));
 
@@ -400,6 +401,37 @@ class AuthPreset
             }
 
             $seen[$key] = $mount['guard'];
+        }
+    }
+
+    /**
+     * Put `verified` on a mount's signed-in pages when the mount asks for it. Sign-in,
+     * verification, sign-out, the lock and password confirmation stay reachable.
+     *
+     * @param array{guard: string, prefix: string, name: string, primary: bool, domain?: string} $mount
+     */
+    public static function requireVerifiedEmailOn(array $mount): void
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        if (config(key: "laranail.authkit-preset.guards.{$mount['guard']}.verified_email") !== true) {
+            return;
+        }
+
+        if (! Features::enabled(Features::emailVerification())) {
+            throw new LogicException(sprintf(
+                'laranail/authkit-preset: the [%s] guard requires a verified email, but email verification is off.',
+                $mount['guard'],
+            ));
+        }
+
+        $pages = '/^' . preg_quote($mount['name'], '/')
+            . '(dashboard|user-password\.|user-profile-information\.|user-email-change\.|user-two-factor\.|user-passkeys\.|user-sessions\.|passkey\.registration-options$|passkey\.store$|passkey\.destroy$)/';
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        foreach (app('router')->getRoutes()->getRoutes() as $route) {
+            if (preg_match($pages, (string) $route->getName()) === 1) {
+                $route->middleware('verified:' . $mount['name'] . 'verification.notice');
+            }
         }
     }
 
