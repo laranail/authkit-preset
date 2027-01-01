@@ -31,6 +31,30 @@ silent.
 | `tailwind_cdn` | `null` | Whether the layout may load Tailwind's browser build from a CDN when no assets are built. Null allows it in `local` and `testing` only. |
 | `bot_protection.provider` | `turnstile` | Which captcha provider `laranail/captcha` uses. |
 
+## From AuthKit's chain
+
+`preset()` on `AuthKit::configure()` sets this config from a provider's `register()`. Anything not
+named keeps its configured value.
+
+```php
+AuthKit::configure()->preset(fn (PresetSetup $preset) => $preset
+    ->features(Features::login(), Features::registration(), Features::logout())
+    ->prefix('account')
+    ->branding(name: 'Acme', primaryColor: '#112233')
+    ->template('login', 'auth.sign-in')
+    ->redirects(afterLogin: '/home')
+    ->codeInput(variant: 'segmented')
+    ->rememberFor(60)
+    ->throttle('password_update', maxAttempts: 3, perIpMaxAttempts: 6));
+```
+
+Also: `stack()`, `guard()`, `routeNames()`, `domain()`, `middleware()`, `usingPublishedRoutes()`,
+`botProtection()`, `tailwindCdn()` and `hostCookie()`. `features()` takes the whole list, so a feature
+not named is off. A second guard's pages are mounted with [`mount()`](guards.md#inside-authkits-chain).
+
+`template()` renders one page from your own view; the names are the files in the package's
+`resources/views/blade/`, and an unknown one throws. In the config file it is the `views` key.
+
 ## Features
 
 ```php
