@@ -4,6 +4,7 @@
     'mainClass' => 'flex min-h-screen items-center justify-center p-4',
     'contentClass' => 'w-full max-w-md',
     'cardClass' => 'rounded-xl bg-white px-8 py-10 ring-1 ring-gray-950/5',
+    'accountNav' => true,
 ])
 
 <!DOCTYPE html>
@@ -34,6 +35,9 @@
 <body class="{{ $bodyClass }}">
 @if (app()->providerIsLoaded(\Simtabi\Laranail\Impersonator\Laravel\Providers\ImpersonatorServiceProvider::class))
     <x-dynamic-component component="laranail-impersonator::banner" />
+@endif
+@if ($accountNav)
+    <x-laranail-authkit-preset::account-nav />
 @endif
 <main class="{{ $mainClass }}">
     <div class="{{ $contentClass }}">
