@@ -25,7 +25,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Security
 
 - The emailed code on the confirm-password and locked-session pages is accepted only from a
-  passwordless account, once the AuthKit release that enforces it is installed; any other account is
+  passwordless account, enforced by AuthKit 0.7.0-rc.6, which this now requires; any other account is
   told on the page to use its password. AuthKit's
   `laranail.authkit.password_confirmation.restrict_email_code` set to `false` restores the old rule.
 
