@@ -22,6 +22,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - With the account area on, the email-change and two-factor steps that used to redirect to the
   `/user/*` pages redirect to the account area instead.
 
+### Security
+
+- The emailed code on the confirm-password and locked-session pages is accepted only from a
+  passwordless account, enforced by AuthKit 0.7.0-rc.6, which this now requires; any other account is
+  told on the page to use its password. AuthKit's
+  `laranail.authkit.password_confirmation.restrict_email_code` set to `false` restores the old rule.
+
 ## [0.8.0] - 2027-01-05
 
 ### Security
