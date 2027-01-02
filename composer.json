@@ -31,6 +31,7 @@
     "require-dev": {
         "larastan/larastan": "^3.0",
         "laranail/impersonator": "^0.2",
+        "laranail/username": "^0.2",
         "laravel/pint": "^1.30",
         "orchestra/testbench": "^11.0",
         "pestphp/pest": "^4.0",
@@ -43,7 +44,9 @@
     },
     "suggest": {
         "laranail/authkit-social-login": "Optional social login, routes, and Blade buttons for the preset.",
-        "laranail/impersonator": "Lets one guard impersonate another, see docs/guards.md (^0.2)."
+        "laranail/impersonator": "Lets one guard impersonate another, see docs/guards.md (^0.2).",
+        "laranail/password": "Password strength and history rules, which AuthKit applies to the account area's password change.",
+        "laranail/username": "Username policies and reserved names on the account area's username page (^0.2)."
     },
     "autoload-dev": {
         "psr-4": {
@@ -118,6 +121,10 @@
         {
             "type": "vcs",
             "url": "https://github.com/laranail/db-tools.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/laranail/username.git"
         },
         {
             "type": "composer",

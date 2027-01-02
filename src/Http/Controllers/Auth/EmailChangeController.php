@@ -35,11 +35,11 @@ final class EmailChangeController
             $changes->confirm($this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute()), $input['token']);
         } catch (ValidationException $exception) {
             // Do not flash the proof or redirect to a confirmation URL that requires query input.
-            return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-profile-information.edit'))
+            return redirect()->route(AuthPreset::accountRouteOr('account-area.email', 'user-profile-information.edit'))
                 ->withErrors($exception->validator, 'emailChange');
         }
 
-        return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-profile-information.edit'))
+        return redirect()->route(AuthPreset::accountRouteOr('account-area.email', 'user-profile-information.edit'))
             ->with('status', 'email-changed');
     }
 
@@ -48,17 +48,17 @@ final class EmailChangeController
         $user = $this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute());
         $pending = $changes->pending($user);
         if ($pending === null) {
-            return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-profile-information.edit'))
+            return redirect()->route(AuthPreset::accountRouteOr('account-area.email', 'user-profile-information.edit'))
                 ->withErrors(['email' => __('laranail/authkit::messages.email_change_invalid')], 'emailChange');
         }
         try {
             $changes->request($user, $pending['email']);
         } catch (ValidationException $exception) {
-            return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-profile-information.edit'))
+            return redirect()->route(AuthPreset::accountRouteOr('account-area.email', 'user-profile-information.edit'))
                 ->withErrors($exception->validator, 'emailChange');
         }
 
-        return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-profile-information.edit'))
+        return redirect()->route(AuthPreset::accountRouteOr('account-area.email', 'user-profile-information.edit'))
             ->with('status', 'email-change-sent');
     }
 
@@ -66,7 +66,7 @@ final class EmailChangeController
     {
         $changes->cancel($this->authenticatedUserModel($request, AuthPreset::guardForCurrentRoute()));
 
-        return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-profile-information.edit'))
+        return redirect()->route(AuthPreset::accountRouteOr('account-area.email', 'user-profile-information.edit'))
             ->with('status', 'email-change-cancelled');
     }
 }

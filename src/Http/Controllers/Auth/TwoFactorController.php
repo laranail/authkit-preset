@@ -50,7 +50,7 @@ final class TwoFactorController
         $user = $this->authenticatedUser($request, AuthPreset::guardForCurrentRoute());
 
         if ($twoFactor->enabled($user)) {
-            return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-two-factor.index'));
+            return redirect()->route(AuthPreset::accountRouteOr('account-area.security.two-factor', 'user-two-factor.index'));
         }
 
         $setup = $twoFactor->begin($user);
@@ -99,7 +99,7 @@ final class TwoFactorController
         $this->lockout->recordSuccess($user, $guard);
         $twoFactor->disable($user);
 
-        return redirect()->route(AuthPreset::routeNameForCurrentRoute('user-two-factor.index'))->with('status', 'two-factor-disabled');
+        return redirect()->route(AuthPreset::accountRouteOr('account-area.security.two-factor', 'user-two-factor.index'))->with('status', 'two-factor-disabled');
     }
 
     public function regenerateRecoveryCodes(Request $request, TwoFactorAuthenticationInterface $twoFactor): View

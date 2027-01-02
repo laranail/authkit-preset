@@ -16,7 +16,7 @@ trait PublishedPresetRoutesEnvironment
 
     protected function defineRoutes($router): void
     {
-        foreach (['laranail-authkit-preset-web.php', 'laranail-authkit-preset-web-mount.php'] as $file) {
+        foreach (['laranail-authkit-preset-web.php', 'laranail-authkit-preset-web-mount.php', 'laranail-authkit-preset-web-account.php'] as $file) {
             File::delete(base_path('routes/' . $file));
         }
         $status = app(Kernel::class)->call('vendor:publish', ['--tag' => 'laranail::authkit-preset-routes']);
@@ -29,7 +29,7 @@ uses(PublishedPresetRoutesEnvironment::class, Tests\Concerns\UsesPublishedPreset
 beforeEach(fn () => $this->publishPresetViews());
 afterEach(function (): void {
     $this->removePublishedPresetViews();
-    File::delete([base_path('routes/laranail-authkit-preset-web.php'), base_path('routes/laranail-authkit-preset-web-mount.php')]);
+    File::delete([base_path('routes/laranail-authkit-preset-web.php'), base_path('routes/laranail-authkit-preset-web-mount.php'), base_path('routes/laranail-authkit-preset-web-account.php')]);
 });
 
 it('loads the published route entry and its mount file and serves the published forms', function (): void {

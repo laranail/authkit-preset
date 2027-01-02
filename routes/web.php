@@ -26,6 +26,7 @@ use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\RefuseForeignMountHost;
 */
 
 AuthPreset::assertDistinctMounts();
+AuthPreset::assertAccountAreas();
 
 $mounts = AuthPreset::mounts();
 usort($mounts, static fn (array $left, array $right): int => isset($right['domain']) <=> isset($left['domain']));
@@ -43,6 +44,12 @@ foreach ($mounts as $mount) {
         Route::name($mount['name'])->group(function () use ($prefix, $guard, $isPrimaryMount): void {
             $publishedMount = __DIR__ . '/laranail-authkit-preset-web-mount.php';
             require is_file($publishedMount) ? $publishedMount : __DIR__ . '/web-mount.php';
+
+            // Inside the same group as the sign-in pages, so they share one host.
+            if (AuthPreset::accountArea($guard) !== null) {
+                $publishedAccount = __DIR__ . '/laranail-authkit-preset-web-account.php';
+                require is_file($publishedAccount) ? $publishedAccount : __DIR__ . '/web-account.php';
+            }
         });
     };
 

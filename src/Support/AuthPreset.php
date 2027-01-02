@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Simtabi\Laranail\AuthKit\Preset\Features;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\AnswerAjaxWithJson;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\Authenticate;
@@ -341,6 +342,139 @@ class AuthPreset
         return new GuardBuilder($name, app('config'));
     }
 
+    /** Turn on the account area for a guard, the primary one unless named; see AccountBuilder. */
+    public static function account(?string $guard = null): AccountBuilder
+    {
+        // @facade-call-exempt: Public static declaration API reads config at call time, never retaining request data.
+        return new AccountBuilder($guard ?? self::guard(), app('config'));
+    }
+
+    /**
+     * A guard's account area as it will be served, or null when it has none. An additional guard
+     * on the main host gets its name in front of the default path, as its sign-in prefix does.
+     *
+     * @return array{path: string, domain?: string, names: list<string>}|null
+     */
+    public static function accountArea(string $guard): ?array
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $options = config(key: 'laranail.authkit-preset.account.' . $guard);
+
+        if (! is_array($options)) {
+            return null;
+        }
+
+        $mounts = array_column(self::mounts(), null, 'guard');
+        $mount = $mounts[$guard] ?? null;
+        $path = trim((string) ($options['path'] ?? 'account'), '/');
+
+        if ($mount !== null && ! $mount['primary'] && ! isset($mount['domain'])) {
+            // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+            $primary = config(key: 'laranail.authkit-preset.account.' . self::guard() . '.path');
+
+            if ($path === 'account' || (is_string($primary) && $path === trim($primary, '/'))) {
+                $path = $guard . '/' . $path;
+            }
+        }
+
+        return [
+            'path' => $path,
+            ...self::domainEntry($options['domain'] ?? null),
+            'names' => array_values((array) ($options['names'] ?? ['name'])),
+        ];
+    }
+
+    /**
+     * Refuse an account area that would not work: for a guard with no sign-in pages, on another
+     * host than them, or on top of another area. And one whose pages nobody could open, because
+     * they need a verified email address.
+     */
+    public static function assertAccountAreas(): void
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        $configured = array_keys((array) config(key: 'laranail.authkit-preset.account', default: []));
+        $mounts = array_column(self::mounts(), null, 'guard');
+        $seen = [];
+
+        foreach ($configured as $guard) {
+            $guard = (string) $guard;
+            $mount = $mounts[$guard] ?? null;
+            $area = self::accountArea($guard);
+
+            if ($area === null) {
+                continue;
+            }
+
+            if ($mount === null) {
+                throw new InvalidArgumentException(sprintf('laranail/authkit-preset: the [%s] guard has an account area but no sign-in pages; declare it with AuthPreset::addGuard().', $guard));
+            }
+
+            $host = $mount['domain'] ?? null;
+
+            if (isset($area['domain']) && $area['domain'] !== $host) {
+                throw new InvalidArgumentException(sprintf(
+                    'laranail/authkit-preset: the [%s] guard signs in on %s but its account area is set to [%s]. Both must be on one host, so the session cookie stays host-only. Set the sign-in domain (%s) to [%s], or drop domain() from the account area.',
+                    $guard,
+                    $host === null ? 'every host' : '[' . $host . ']',
+                    $area['domain'],
+                    $mount['primary'] ? 'laranail.authkit-preset.domain' : 'addGuard()->domain()',
+                    $area['domain'],
+                ));
+            }
+
+            if ($area['path'] === '' && $host === null) {
+                throw new InvalidArgumentException(sprintf('laranail/authkit-preset: the [%s] account area has an empty path, which takes the site root; only a guard with a domain of its own may do that.', $guard));
+            }
+
+            $key = ($host ?? '') . '/' . $area['path'];
+
+            if (isset($seen[$key])) {
+                throw new InvalidArgumentException(sprintf('laranail/authkit-preset: the [%s] and [%s] account areas are on the same host and path.', $seen[$key], $guard));
+            }
+
+            $seen[$key] = $guard;
+
+            if (! Features::enabled(Features::emailVerification())) {
+                throw new LogicException(sprintf('laranail/authkit-preset: the [%s] account area needs a verified email address, but email verification is off.', $guard));
+            }
+
+            $model = self::modelForGuard($guard);
+
+            // Laravel's `verified` lets a model without the contract through, so ask for it here.
+            if ($model === null || ! is_subclass_of($model, MustVerifyEmail::class)) {
+                throw new LogicException(sprintf('laranail/authkit-preset: the [%s] account area needs a verified email address, which [%s] cannot give; implement MustVerifyEmail.', $guard, $model ?? 'its provider'));
+            }
+        }
+    }
+
+    /**
+     * The full name of an account-area route on the current mount, or of the older page where the
+     * mount has no such route, so a flow started in the account area returns to it.
+     */
+    public static function accountRouteOr(string $account, string $fallback): string
+    {
+        $name = self::routeNameForCurrentRoute($account);
+
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return app('router')->has($name) ? $name : self::routeNameForCurrentRoute($fallback);
+    }
+
+    /** Usernames are on when AuthKit signs people in with one. */
+    public static function usernamesEnabled(): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return in_array('username', (array) config(key: 'laranail.authkit.login.identifiers', default: []), true);
+    }
+
+    /** What to call a signed-in account, whichever name columns its area uses. */
+    public static function displayName(object $user): string
+    {
+        $area = self::accountArea(self::guardForCurrentRoute());
+        $columns = $area['names'] ?? ['name'];
+
+        return trim(implode(' ', array_map(static fn (string $column): string => (string) data_get($user, $column), $columns)));
+    }
+
     /**
      * Middleware a mount adds to its own routes.
      *
@@ -360,7 +494,14 @@ class AuthPreset
 
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         foreach ((array) config(key: 'laranail.authkit-preset.guards', default: []) as $guard => $options) {
-            foreach ((array) ($options['session_paths'] ?? []) as $prefix) {
+            $prefixes = (array) ($options['session_paths'] ?? []);
+
+            // A guard with a session of its own needs its account pages in it too.
+            if ($prefixes !== [] && ($area = self::accountArea((string) $guard)) !== null) {
+                $prefixes[] = $area['path'];
+            }
+
+            foreach ($prefixes as $prefix) {
                 $prefix = trim((string) $prefix, '/');
 
                 if ($prefix !== '' && strlen($prefix) > $length && ($path === $prefix || str_starts_with($path, $prefix . '/'))) {

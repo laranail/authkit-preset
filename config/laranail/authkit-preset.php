@@ -80,6 +80,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Account area
+    |--------------------------------------------------------------------------
+    |
+    | Off until a guard is listed, here or with AuthPreset::account(). Each entry takes `path`
+    | ('account'), `domain` (null is the guard's sign-in host, and no other host is accepted) and
+    | `names` (['name'], or ['first_name', 'last_name']).
+    |
+    |     'account' => ['web' => ['path' => 'account']],
+    |
+    | The pages need a verified email address, so the guard's model implements MustVerifyEmail
+    | and the email verification feature is on.
+    |
+    */
+
+    'account' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Sessions
     |--------------------------------------------------------------------------
     |
@@ -195,6 +213,7 @@ return [
         'passkey'        => ['max_attempts' => 10, 'per_ip_max_attempts' => 10, 'decay_minutes' => 1],
         'verification'   => ['max_attempts' => 6, 'per_ip_max_attempts' => 12, 'decay_minutes' => 1],
         'email_change'   => ['max_attempts' => 6, 'per_ip_max_attempts' => 12, 'decay_minutes' => 1],
+        'profile_update' => ['max_attempts' => 10, 'per_ip_max_attempts' => 20, 'decay_minutes' => 1],
     ],
 
     /*
