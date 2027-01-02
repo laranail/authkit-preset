@@ -15,6 +15,7 @@ use Simtabi\Laranail\AuthKit\Preset\Features;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Simtabi\Laranail\AuthKit\Preset\Enums\FrontendStack;
+use Simtabi\Laranail\AuthKit\Contracts\SecurityQuestionsInterface;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\AnswerAjaxWithJson;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\Authenticate;
 use Simtabi\Laranail\AuthKit\Preset\Http\Middleware\Mount\RedirectIfAuthenticated;
@@ -464,6 +465,13 @@ class AuthPreset
     {
         // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
         return in_array('username', (array) config(key: 'laranail.authkit.login.identifiers', default: []), true);
+    }
+
+    /** Security questions are on, in an AuthKit release that has them. */
+    public static function securityQuestionsEnabled(): bool
+    {
+        // @facade-call-exempt: Public static route/view API reads the current mount and configuration without caching request data.
+        return interface_exists(SecurityQuestionsInterface::class) && (bool) config(key: 'laranail.authkit.security_questions.enabled', default: false);
     }
 
     /** What to call a signed-in account, whichever name columns its area uses. */

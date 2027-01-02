@@ -224,6 +224,13 @@ return [
         'two_factor'      => 'Two-factor authentication',
         'passkeys'        => 'Passkeys',
         'sessions'        => 'Signed-in devices',
+
+        'security_questions'       => 'Security questions',
+        'security_questions_help'  => 'Choose :count questions. Saving replaces any answers you gave before.',
+        'security_questions_saved' => 'Your answers have been saved.',
+        'question'                 => 'Question :number',
+        'question_choose'          => 'Choose a question',
+        'answer'                   => 'Answer :number',
     ],
 
     'ajax' => [
